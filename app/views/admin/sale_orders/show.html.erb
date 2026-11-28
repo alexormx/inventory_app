@@ -129,6 +129,13 @@
         <% end %>
       </div>
 
+      <% if ['Preparing', 'In Transit'].include?(@sale_order.status) %>
+        <div class="mt-3">
+          <%= render 'missing_pieces_confirm', missing: @sale_order.lines_missing_pieces,
+                                               field_name: 'allow_missing_pieces', form_id: 'deliver-order-form' %>
+        </div>
+      <% end %>
+
       <%# Botones de acción según estado %>
       <div class="text-center mt-3 d-flex justify-content-center gap-2 flex-wrap">
         <% if @sale_order.status == 'Confirmed' %>
@@ -149,11 +156,11 @@
           <%= button_to personal_deliver_admin_sale_order_path(@sale_order),
                         method: :post,
                         class: "btn btn-success",
-                        form: { data: { turbo_confirm: 'Se marcará esta orden como entregada en mano (sin paquetería). ¿Deseas continuar?', confirm_title: 'Entregar personalmente', confirm_confirm_label: 'Marcar como entregada' } } do %>
+                        form: { id: 'deliver-order-form', data: { turbo_confirm: 'Se marcará esta orden como entregada en mano (sin paquetería). ¿Deseas continuar?', confirm_title: 'Entregar personalmente', confirm_confirm_label: 'Marcar como entregada' } } do %>
             <i class="fa-solid fa-handshake me-1"></i> Entregar Personalmente
           <% end %>
         <% elsif @sale_order.status == 'In Transit' %>
-          <%= button_to deliver_admin_sale_order_path(@sale_order), method: :post, class: "btn btn-success", form: { data: { turbo_confirm: 'Se marcará esta orden como entregada al cliente. ¿Deseas continuar?', confirm_title: 'Marcar orden como entregada', confirm_confirm_label: 'Marcar como entregada' } } do %>
+          <%= button_to deliver_admin_sale_order_path(@sale_order), method: :post, class: "btn btn-success", form: { id: 'deliver-order-form', data: { turbo_confirm: 'Se marcará esta orden como entregada al cliente. ¿Deseas continuar?', confirm_title: 'Marcar orden como entregada', confirm_confirm_label: 'Marcar como entregada' } } do %>
             <i class="fa-solid fa-circle-check me-1"></i> Marcar como Entregada
           <% end %>
         <% end %>

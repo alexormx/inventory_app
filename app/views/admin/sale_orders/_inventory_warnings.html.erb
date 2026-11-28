@@ -1,0 +1,35 @@
+<%# Advertencias previas al guardado (SaleOrders::InventoryWarnings). Va DENTRO del
+    formulario: la casilla de confirmación viaja con el siguiente envío. %>
+<% warnings = local_assigns[:warnings] || [] %>
+<% if warnings.any? %>
+  <div class="col-12">
+    <div class="alert alert-warning mb-0" role="alert" data-testid="inventory-warnings">
+      <h6 class="alert-heading mb-2">
+        <i class="fa-solid fa-triangle-exclamation me-1"></i> Revisa el inventario antes de guardar
+      </h6>
+      <ul class="mb-2">
+        <% warnings.each do |warning| %>
+          <% condition_label = Inventory::CONDITION_LABELS[warning.condition.to_s] || warning.condition.to_s.humanize %>
+          <li>
+            <strong><%= warning.product_name %></strong> (<%= condition_label %>):
+            <% if warning.unlocated? %>
+              <%= warning.unlocated %> pieza(s) se asignarán <strong>sin ubicación física</strong>; ubícala(s) antes de empacar.
+            <% end %>
+            <% if warning.other_conditions? && warning.shortfall > warning.unlocated %>
+              no hay suficientes piezas <%= condition_label %>, pero hay
+              <%= warning.other_conditions.map { |cond, count| "#{count} #{Inventory::CONDITION_LABELS[cond] || cond}" }.to_sentence(last_word_connector: ' y ', two_words_connector: ' y ') %>.
+              Si es esa pieza, cambia la condición de la línea; si no, el faltante quedará como preventa.
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+      <div class="form-check">
+        <input type="checkbox" class="form-check-input" id="confirm_inventory_warnings"
+               name="confirm_inventory_warnings" value="1">
+        <label class="form-check-label fw-semibold" for="confirm_inventory_warnings">
+          Entiendo, guardar de todos modos
+        </label>
+      </div>
+    </div>
+  </div>
+<% end %>

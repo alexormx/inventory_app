@@ -42,6 +42,8 @@ module Admin
 
     def create
       @sale_order = SaleOrder.new(sale_order_params)
+      return render(:new, status: :unprocessable_entity) if inventory_warnings_pending?
+
       if @sale_order.save
         SaleOrders::QueueShortageAsPreorders.call(@sale_order)
         @sale_order.update_status_if_fully_paid!
@@ -63,7 +65,10 @@ module Admin
                            alert: 'Para cancelar la orden usa la acción Cancelar; el estado no se cambia desde la edición general.'
       end
 
-      if @sale_order.update(sale_order_params)
+      @sale_order.assign_attributes(sale_order_params)
+      return render(:edit, status: :unprocessable_entity) if inventory_warnings_pending?
+
+      if @sale_order.save
         SaleOrders::QueueShortageAsPreorders.call(@sale_order)
         @sale_order.update_status_if_fully_paid!
         redirect_to admin_sale_order_path(@sale_order), notice: 'Orden de venta actualizada.'
@@ -172,6 +177,7 @@ module Admin
       ship_attrs[:tracking_number] = params[:tracking_number] if params[:tracking_number].present?
       ship_attrs[:carrier] = params[:carrier] if params[:carrier].present?
       ship_attrs[:status] = :shipped
+      ship_attrs.merge!(dispatch_check_attrs)
 
       if shipment.update(ship_attrs)
         # El callback sync_sale_order_status_from_shipment se encarga de: Preparing → In Transit
@@ -195,7 +201,7 @@ module Admin
       shipment = @sale_order.shipment
       redirect_to admin_sale_order_path(@sale_order), alert: 'No hay envío asignado.' and return unless shipment
 
-      if shipment.update(status: :delivered)
+      if shipment.update(status: :delivered, **dispatch_check_attrs)
         # El callback sync_sale_order_status_from_shipment se encarga de: In Transit → Delivered
         @sale_order.reload
         redirect_to admin_sale_order_path(@sale_order),
@@ -238,7 +244,8 @@ module Admin
         carrier: 'Entrega Personal',
         tracking_number: nil,
         actual_delivery: today,
-        status: :delivered
+        status: :delivered,
+        **dispatch_check_attrs
       }
       attrs[:estimated_delivery] = today if shipment.estimated_delivery && shipment.estimated_delivery > today
 
@@ -259,8 +266,24 @@ module Admin
       @sale_order = SaleOrder.find(params[:id])
     end
 
+    # Despachar/entregar desde el admin exige piezas asignadas, salvo que el
+    # admin marque "Enviar de todos modos" (Shipment#pieces_assigned_before_dispatch).
+    def dispatch_check_attrs
+      { require_assigned_pieces: true, allow_missing_pieces: params[:allow_missing_pieces] == '1' }
+    end
+
     # Contempla el alias en minúsculas porque SaleOrder#normalize_status lo
     # convierte en 'Canceled' antes de validar.
+    # Piezas sin ubicación o de otra condición: el admin las ve y confirma
+    # antes de guardar (SaleOrders::InventoryWarnings). Sin confirmación no
+    # se guarda nada y el formulario vuelve con lo capturado.
+    def inventory_warnings_pending?
+      return false if params[:confirm_inventory_warnings] == '1'
+
+      @inventory_warnings = SaleOrders::InventoryWarnings.call(@sale_order)
+      @inventory_warnings.any?
+    end
+
     def cancellation_requested?
       requested = params.dig(:sale_order, :status).to_s.strip
       return false if requested.blank?
@@ -275,7 +298,7 @@ module Admin
                      :status, :notes,
                      :credit_override, :credit_terms,
                      { sale_order_items_attributes: [%i[
-                       id product_id quantity unit_cost unit_discount
+                       id product_id item_condition quantity unit_cost unit_discount
                        unit_final_price total_line_cost total_line_volume
                        total_line_weight _destroy
                      ]] }]

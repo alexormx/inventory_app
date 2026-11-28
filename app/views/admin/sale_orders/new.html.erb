@@ -20,8 +20,10 @@
   </div>
 <% end %>
 
-<div class="order-context" data-context="sale-order">
+<div class="order-context" data-context="sale-order"
+     data-item-conditions="<%= Inventory::CONDITION_LABELS.map { |key, label| [key, label] }.to_json %>">
   <%= form_with model: [:admin, @sale_order], local: true, class: "row g-3" do |f| %>
+    <%= render "inventory_warnings", warnings: @inventory_warnings %>
     <div class="col-lg-9">
       <!-- Sección 1: Información Básica -->
       <div class="card admin-order-card mb-3">

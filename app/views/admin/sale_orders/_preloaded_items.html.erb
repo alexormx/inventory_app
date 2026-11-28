@@ -1,4 +1,4 @@
-<% @sale_order.sale_order_items.each_with_index do |item, index| %>
+<% @sale_order.sale_order_items.reject(&:marked_for_destruction?).each_with_index do |item, index| %>
   <%
     # Get inventory counts for this product
     inv_counts = Inventory.where(product_id: item.product_id).group(:status).count
@@ -12,6 +12,12 @@
       <input type="hidden" name="sale_order[sale_order_items_attributes][<%= index %>][id]" value="<%= item.id %>">
       <input type="hidden" name="sale_order[sale_order_items_attributes][<%= index %>][product_id]" value="<%= item.product_id %>" class="item-product-id">
       <span class="item-product-name text-muted small"><%= item.product&.product_name || "—" %></span>
+      <% condition_locked = item.persisted? && Inventory.exists?(sale_order_item_id: item.id) %>
+      <select name="sale_order[sale_order_items_attributes][<%= index %>][item_condition]"
+              class="form-select form-select-sm mt-1 item-condition" aria-label="Condición"
+              <%= 'disabled title="La línea ya tiene piezas asignadas"'.html_safe if condition_locked %>>
+        <%= options_for_select(Inventory::CONDITION_LABELS.map { |key, label| [label, key] }, item.item_condition) %>
+      </select>
     </td>
 
     <td class="text-center">

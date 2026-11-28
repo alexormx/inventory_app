@@ -13,6 +13,14 @@ class Shipment < ApplicationRecord
   validates :actual_delivery, date: { after_or_equal_to: :estimated_delivery, allow_blank: true }
   validate :actual_not_before_estimated
 
+  # Las pantallas del admin encienden require_assigned_pieces: enviar o entregar
+  # una orden con líneas sin pieza asignada deja el inventario diciendo que la
+  # pieza sigue en bodega. Sólo pasa si el admin lo confirma a mano
+  # (allow_missing_pieces). La API de importación de históricos no lo enciende.
+  attr_accessor :require_assigned_pieces, :allow_missing_pieces
+
+  validate :pieces_assigned_before_dispatch, if: :dispatch_check_required?
+
   before_update :update_last_status_change
   after_update :sync_sale_order_status_from_shipment, if: :saved_change_to_status?
   after_save :update_sale_order_totals_if_shipping_changed
@@ -20,7 +28,22 @@ class Shipment < ApplicationRecord
   enum :status, { pending: 0, shipped: 1, delivered: 2, canceled: 3, returned: 4 }, default: :pending
   enum :delivery_type, { courier: 0, personal: 1 }, default: :courier, prefix: :delivery
 
+  def dispatch_check_required?
+    ActiveModel::Type::Boolean.new.cast(require_assigned_pieces) &&
+      !ActiveModel::Type::Boolean.new.cast(allow_missing_pieces) &&
+      (new_record? || will_save_change_to_status?) && (shipped? || delivered?)
+  end
+
   private
+
+  def pieces_assigned_before_dispatch
+    missing = sale_order&.lines_missing_pieces.to_a
+    return if missing.empty?
+
+    detail = missing.map { |line, count| "#{line.product&.product_name} (#{count})" }.join(', ')
+    errors.add(:base, "Faltan piezas por asignar en el inventario: #{detail}. " \
+                      'Asígnalas antes de enviar, o marca "Enviar de todos modos" para confirmar.')
+  end
 
   def update_last_status_change
     # En before_update usamos will_save_change_to_* para detectar cambios pendientes

@@ -37,6 +37,9 @@ class SaleOrderItem < ApplicationRecord
   validates :total_line_cost, numericality: { greater_than_or_equal_to: 0 }, allow_nil: true
   validates :preorder_quantity, :backordered_quantity, numericality: { greater_than_or_equal_to: 0 }
   validate :pending_quantities_not_exceed_total
+  # Las piezas ya asignadas son de la condición vieja: cambiarla dejaría la
+  # línea con piezas que no corresponden.
+  validate :condition_locked_once_assigned, on: :update, if: :will_save_change_to_item_condition?
 
   before_validation :capture_acquisition_cost, on: :create
   before_validation :shrink_pending_to_fit, if: :will_reduce_quantity?
@@ -55,6 +58,9 @@ class SaleOrderItem < ApplicationRecord
   attr_accessor :held_inventory_ids, :holding_cart_id
 
   after_save :sync_inventory_records, if: :saved_change_to_quantity?
+  # Una línea que esperaba en la cola de preventas con otra condición puede
+  # cubrirse ahora con lo que ya hay de la nueva.
+  after_save :allocate_preorders_for_new_condition, if: -> { saved_change_to_item_condition? && !previously_new_record? }
   after_commit :update_product_stats
   after_commit :recalculate_parent_order_totals
   after_destroy_commit :recalculate_parent_order_totals
@@ -90,6 +96,10 @@ class SaleOrderItem < ApplicationRecord
 
   def missing_inventory_units
     [quantity.to_i - reserved_inventory_count, 0].max
+  end
+
+  def condition_label
+    Inventory::CONDITION_LABELS[item_condition.to_s] || item_condition.to_s.titleize
   end
 
   def immediate_quantity
@@ -242,6 +252,16 @@ class SaleOrderItem < ApplicationRecord
 
   def allocate_preorders_after_release
     Preorders::PreorderAllocator.new(product).call
+  end
+
+  def allocate_preorders_for_new_condition
+    Preorders::PreorderAllocator.new(product).call if preorder_quantity.to_i.positive?
+  end
+
+  def condition_locked_once_assigned
+    return unless Inventory.exists?(sale_order_item_id: id)
+
+    errors.add(:item_condition, 'no se puede cambiar: la línea ya tiene piezas asignadas')
   end
 
   def update_product_stats

@@ -153,6 +153,9 @@
       <% shipment = @sale_order.shipment %>
       <% if shipment %>
         <%= form_tag ship_admin_sale_order_path(@sale_order), method: :post, class: "row g-3 align-items-end" do %>
+          <div class="col-12">
+            <%= render 'missing_pieces_confirm', missing: @sale_order.lines_missing_pieces, field_name: 'allow_missing_pieces' %>
+          </div>
           <div class="col-md-4">
             <label class="form-label">Paquetería / Carrier</label>
             <input type="text" name="carrier" class="form-control"

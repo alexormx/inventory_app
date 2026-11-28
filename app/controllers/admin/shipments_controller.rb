@@ -27,6 +27,7 @@ module Admin
 
       @shipment = Shipment.new(shipment_params)
       @shipment.sale_order = @sale_order
+      @shipment.require_assigned_pieces = true
 
       if @shipment.save
         @sale_order.reload # ✅ Ensure shipment is attached and loaded
@@ -40,6 +41,7 @@ module Admin
     end
 
     def update
+      @shipment.require_assigned_pieces = true
       if @shipment.update(shipment_params)
         # Recarga la orden para reflejar cambios de estado y totales
         @sale_order.reload
@@ -92,7 +94,8 @@ module Admin
     end
 
     def shipment_params
-      params.expect(shipment: %i[tracking_number carrier status estimated_delivery actual_delivery shipping_cost])
+      params.expect(shipment: %i[tracking_number carrier status estimated_delivery actual_delivery shipping_cost
+                                 allow_missing_pieces])
     end
   end
 end

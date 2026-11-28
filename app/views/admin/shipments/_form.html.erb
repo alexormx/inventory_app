@@ -48,6 +48,8 @@
               <%= f.number_field :shipping_cost, class: "form-control", step: 0.01, min: 0, placeholder: "0.00" %>
               <small class="text-muted">Se sumará al total de la orden.</small>
             </div>
+            <%= render 'admin/sale_orders/missing_pieces_confirm',
+                       missing: sale_order.lines_missing_pieces, field_name: 'shipment[allow_missing_pieces]' %>
           </div>
           <div class="modal-footer">
             <%= f.submit shipment.persisted? ? "Update" : "Create", class: "btn btn-primary" %>
