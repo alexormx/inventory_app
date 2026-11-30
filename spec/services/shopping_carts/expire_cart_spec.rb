@@ -37,6 +37,27 @@ RSpec.describe ShoppingCarts::ExpireCart do
     expect(described_class.stale?(cart)).to be(false)
   end
 
+  it 'cierra como cleared un carrito vacío con más de 4 h sin cambios' do
+    cart = ShoppingCarts::ActiveCartResolver.find_or_create!(user)
+    cart.update_columns(last_activity_at: 5.hours.ago)
+
+    expect(described_class.close_empty(cart)).to be(true)
+    expect(cart.reload.status).to eq('cleared')
+  end
+
+  it 'no cierra un carrito vacío con actividad reciente ni uno con líneas' do
+    recent = ShoppingCarts::ActiveCartResolver.find_or_create!(create(:user))
+    with_line = cart_with_line(idle_for: 5.hours)
+    expect(recent).not_to eq(with_line)
+
+    aggregate_failures do
+      expect(described_class.close_empty(recent)).to be(false)
+      expect(described_class.close_empty(with_line)).to be(false)
+      expect(recent.reload.status).to eq('active')
+      expect(with_line.reload.status).to eq('active')
+    end
+  end
+
   it 'lo marca vencido, conserva sus líneas y libera sus apartados' do
     cart = cart_with_line(idle_for: 5.hours)
     expect(CartInventoryHold.for_cart(cart).count).to eq(1)

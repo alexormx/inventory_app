@@ -29,6 +29,31 @@ module ShoppingCarts
       expired
     end
 
+    # Un carrito activo SIN líneas no aparta nada y no hay qué avisar, pero se
+    # quedaba "activo" para siempre en el admin. Tras el mismo IDLE_TTL se
+    # cierra como `cleared` (vaciado), no como `expired`: un carrito vencido
+    # dispara el aviso "tu carrito venció" (Storefront), que sería falso aquí.
+    def self.idle_empty?(cart)
+      cart.status == 'active' &&
+        cart.last_activity_at < ShoppingCart::IDLE_TTL.ago &&
+        !cart.shopping_cart_items.exists?
+    end
+
+    # true si lo cerró. Re-evalúa bajo el candado: si otra pestaña agregó una
+    # línea mientras tanto, el carrito sigue activo.
+    def self.close_empty(cart)
+      closed = false
+      ActiveRecord::Base.transaction do
+        cart.lock!
+        next unless idle_empty?(cart)
+
+        CartInventoryHold.for_cart(cart).delete_all
+        cart.update!(status: 'cleared', closed_at: Time.current, anonymous_token_digest: nil)
+        closed = true
+      end
+      closed
+    end
+
     def self.save_lines_as_favorites(cart)
       return if cart.user.nil?
 
