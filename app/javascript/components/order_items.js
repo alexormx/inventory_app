@@ -132,6 +132,7 @@ function buildBlankPurchaseOrderItemRow(index) {
   const productName = createElementWithClasses("span", ["item-product-name", "text-muted", "small"], { text: "—" });
 
   productCell.append(hiddenInput, productName);
+  if (context === "sale-order") productCell.appendChild(buildConditionSelect(index));
   tr.appendChild(productCell);
 
   // --- Stock info (only for sale orders) ---
@@ -243,6 +244,27 @@ function buildBlankPurchaseOrderItemRow(index) {
   tr.appendChild(actionTd);
 
   return tr;
+}
+
+// La condición decide qué piezas puede tomar la línea: una MIB no cubre una
+// línea "Nuevo". Las opciones vienen del formulario (data-conditions) para no
+// duplicar el catálogo de condiciones aquí.
+function buildConditionSelect(index) {
+  const select = createElementWithClasses("select", ["form-select", "form-select-sm", "mt-1", "item-condition"]);
+  select.name = `sale_order[sale_order_items_attributes][${index}][item_condition]`;
+  select.setAttribute("aria-label", "Condición");
+  const source = document.querySelector("[data-item-conditions]");
+  let conditions = [["brand_new", "Nuevo (Sellado)"]];
+  try {
+    if (source) conditions = JSON.parse(source.dataset.itemConditions);
+  } catch (_e) { /* deja el valor por defecto */ }
+  conditions.forEach(([value, label]) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = label;
+    select.appendChild(option);
+  });
+  return select;
 }
 
 function buildInputTd(field, index, context, options = {}) {

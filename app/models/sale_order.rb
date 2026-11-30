@@ -260,6 +260,17 @@ class SaleOrder < ApplicationRecord
     update!(notes: filtered.join("\n"))
   end
 
+  # Líneas que aún no tienen todas sus piezas físicas asignadas (incluye lo
+  # que espera en preventa o backorder): [[línea, faltantes], ...].
+  def lines_missing_pieces
+    assigned = Inventory.where(sale_order_item_id: sale_order_items.select(:id))
+                        .group(:sale_order_item_id).count
+    sale_order_items.includes(:product).sort_by(&:id).filter_map do |line|
+      missing = line.quantity.to_i - assigned[line.id].to_i
+      [line, missing] if missing.positive?
+    end
+  end
+
   # Elimina la nota de faltante para una línea cuando el inventario está completo.
   def remove_pending_note_for(sale_order_item)
     product = sale_order_item.product

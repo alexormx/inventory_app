@@ -10,8 +10,9 @@ RSpec.describe 'Admin manual sale orders queue their shortage as preorders', typ
 
   before { sign_in admin }
 
-  def create_order(quantity)
+  def create_order(quantity, confirm: false)
     post admin_sale_orders_path, params: {
+      confirm_inventory_warnings: (confirm ? '1' : nil),
       sale_order: {
         user_id: customer.id, order_date: Time.zone.today, status: 'Pending',
         subtotal: 100 * quantity, tax_rate: 0, total_tax: 0, total_order_value: 100 * quantity,
@@ -45,10 +46,10 @@ RSpec.describe 'Admin manual sale orders queue their shortage as preorders', typ
     end
   end
 
-  it 'takes received stock that has no location yet' do
+  it 'takes received stock that has no location yet once the admin confirms' do
     create(:inventory, product: product, status: :available, inventory_location: nil)
 
-    order = create_order(1)
+    order = create_order(1, confirm: true)
     line = order.sale_order_items.sole
 
     aggregate_failures do

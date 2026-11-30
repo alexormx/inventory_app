@@ -1,0 +1,29 @@
+<%# Advertencia + confirmación manual cuando la orden tiene líneas sin pieza asignada.
+    locals: missing (SaleOrder#lines_missing_pieces), field_name, form_id (opcional, para
+    asociar la casilla a un formulario que está en otra parte de la página). %>
+<% form_id = local_assigns[:form_id] %>
+<% if missing.any? %>
+  <div class="alert alert-warning text-start mb-3" role="alert" data-testid="missing-pieces-warning">
+    <div class="fw-semibold mb-1">
+      <i class="fa-solid fa-triangle-exclamation me-1"></i>
+      Hay piezas sin asignar en el inventario
+    </div>
+    <ul class="mb-2 small">
+      <% missing.each do |line, count| %>
+        <li><%= line.product&.product_name || '—' %> (<%= line.condition_label %>): faltan <%= count %></li>
+      <% end %>
+    </ul>
+    <div class="small mb-2">
+      Si las envías así, el inventario seguirá mostrándolas como disponibles. Revisa la condición de la línea
+      o asigna la pieza antes de enviar.
+    </div>
+    <div class="form-check">
+      <input type="hidden" name="<%= field_name %>" value="0" <%= "form=#{form_id}" if form_id %>>
+      <input type="checkbox" class="form-check-input" id="<%= "#{form_id || 'shipment'}-allow-missing-pieces" %>"
+             name="<%= field_name %>" value="1" <%= "form=#{form_id}" if form_id %>>
+      <label class="form-check-label fw-semibold" for="<%= "#{form_id || 'shipment'}-allow-missing-pieces" %>">
+        Enviar de todos modos
+      </label>
+    </div>
+  </div>
+<% end %>
