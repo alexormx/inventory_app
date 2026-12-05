@@ -68,6 +68,16 @@
         </div>
         <small class="text-muted">Desactivar oculta esta ubicación de las opciones disponibles</small>
       </div>
+      <div class="mb-3">
+        <div class="form-check form-switch">
+          <%= form.check_box :receiving, class: 'form-check-input', role: 'switch' %>
+          <%= form.label :receiving, 'Ubicación de recepción', class: 'form-check-label' %>
+        </div>
+        <small class="text-muted">
+          Espacio temporal (mesa, recepción). Las compras recibidas llegan aquí y las piezas ubicadas aquí
+          se pueden asignar y enviar sin pasarlas a un estante. Sólo una ubicación puede serlo; debe ser final.
+        </small>
+      </div>
     </div>
   </div>
 

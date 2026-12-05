@@ -5,7 +5,8 @@ module Admin
   class SaleOrdersController < ApplicationController
     before_action :authenticate_user!
     before_action :authorize_admin!
-    before_action :set_sale_order, only: %i[show edit update destroy summary cancel prepare ship deliver personal_deliver]
+    before_action :set_sale_order, only: %i[show edit update destroy summary cancel prepare ship deliver personal_deliver
+                                            place_missing_in_receiving]
     before_action :load_counts, only: [:index]
 
     PER_PAGE = 20
@@ -213,6 +214,22 @@ module Admin
     end
 
     # POST /admin/sale_orders/:id/personal_deliver
+    # Las piezas sin ubicación que faltan en la orden están físicamente a la mano
+    # (en la mesa): ubicarlas en Recepción y asignarlas a la orden.
+    def place_missing_in_receiving
+      result = SaleOrders::PlaceMissingPiecesInReceiving.call(@sale_order, actor: current_user)
+      message = if result.placed.zero?
+                  'No había piezas sin ubicación que mover para esta orden.'
+                else
+                  "#{result.placed} pieza(s) ubicadas en Recepción y asignadas a la orden."
+                end
+      message += " Aún faltan #{result.still_missing}." if result.still_missing.positive?
+      redirect_back fallback_location: admin_sale_order_path(@sale_order),
+                    (result.still_missing.positive? ? :alert : :notice) => message
+    rescue SaleOrders::PlaceMissingPiecesInReceiving::Error => e
+      redirect_back fallback_location: admin_sale_order_path(@sale_order), alert: e.message
+    end
+
     # Entrega en mano: salta el paso de envío por paquetería.
     # Transiciona Preparing → Delivered y marca el shipment como personal/delivered.
     def personal_deliver
