@@ -241,6 +241,7 @@ module Admin
       inventory_counts = Inventory.where(product_id: product_ids)
                                   .group(:product_id, :status)
                                   .count
+      free_by_condition = free_stock_by_condition(product_ids)
 
       render json: products.map { |product|
         thumb_url = if product.product_images.attached?
@@ -278,7 +279,11 @@ module Admin
           stock_reserved: reserved,
           stock_in_transit: in_transit,
           stock_pre_reserved: pre_reserved,
-          stock_sellable: available + in_transit # What can potentially be sold
+          stock_sellable: available + in_transit, # What can potentially be sold
+          # Piezas libres por condición y la condición sugerida para una línea
+          # nueva: una pieza "suelta" nunca cubre una línea "Nuevo".
+          stock_by_condition: free_by_condition[product.id] || {},
+          default_condition: default_condition_for(free_by_condition[product.id])
         }
       }
     end
@@ -440,6 +445,27 @@ module Admin
     end
 
     private
+
+    # { product_id => { 'loose' => 1, ... } } con piezas libres (recibidas o en
+    # camino, sin apartar en carritos) por condición.
+    def free_stock_by_condition(product_ids)
+      Inventories::Availability.claimable(Inventory.committable)
+                               .where(product_id: product_ids)
+                               .group(:product_id, :item_condition)
+                               .count
+                               .each_with_object({}) do |((pid, cond), count), acc|
+        key = Inventories::Availability.normalize_condition(cond)
+        (acc[pid] ||= Hash.new(0))[key] += count
+      end
+    end
+
+    # Nuevo si hay piezas nuevas; si no, la condición con más piezas libres.
+    def default_condition_for(counts)
+      counts = counts.to_h
+      return 'brand_new' if counts.empty? || counts['brand_new'].to_i.positive?
+
+      counts.max_by { |_cond, count| count }.first
+    end
 
     # Publica el producto sólo si es elegible (tiene stock publicable o permite
     # preventa/backorder). Devuelve true si lo publicó, false si lo bloqueó.
