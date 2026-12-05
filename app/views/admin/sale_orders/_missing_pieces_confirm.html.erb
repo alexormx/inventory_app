@@ -8,14 +8,42 @@
       <i class="fa-solid fa-triangle-exclamation me-1"></i>
       Hay piezas sin asignar en el inventario
     </div>
+    <% on_table = missing.sum { |line, count| [SaleOrders::PlaceMissingPiecesInReceiving.candidates(line).count, count].min } %>
     <ul class="mb-2 small">
       <% missing.each do |line, count| %>
-        <li><%= line.product&.product_name || '—' %> (<%= line.condition_label %>): faltan <%= count %></li>
+        <% loose = SaleOrders::PlaceMissingPiecesInReceiving.candidates(line).count %>
+        <li>
+          <%= line.product&.product_name || '—' %> (<%= line.condition_label %>): faltan <%= count %>
+          <% if loose.positive? %>
+            <span class="text-muted">— hay <%= loose %> sin ubicación</span>
+          <% end %>
+        </li>
       <% end %>
     </ul>
+    <% if on_table.positive? %>
+      <% if InventoryLocation.receiving_location %>
+        <div class="mb-2">
+          <%= link_to place_missing_in_receiving_admin_sale_order_path(missing.first.first.sale_order_id),
+                      class: 'btn btn-sm btn-warning',
+                      data: { turbo_method: :post, testid: 'place-missing-in-receiving',
+                              turbo_confirm: "¿Tienes la(s) pieza(s) a la mano? Se ubicarán #{on_table} en " \
+                                             "#{InventoryLocation.receiving_location.name} y se asignarán a esta orden." } do %>
+            <i class="fa-solid fa-box-open me-1"></i>
+            Está en la mesa: ubicar <%= on_table %> en <%= InventoryLocation.receiving_location.name %> y asignar
+          <% end %>
+        </div>
+      <% else %>
+        <div class="small mb-2">
+          Para asignarlas desde aquí, marca una ubicación como
+          <%= link_to 'Ubicación de recepción', admin_inventory_locations_path, target: '_blank', rel: 'noopener' %>.
+        </div>
+      <% end %>
+    <% end %>
     <div class="small mb-2">
       Si las envías así, el inventario seguirá mostrándolas como disponibles. Revisa la condición de la línea
-      o asigna la pieza antes de enviar.
+      o asigna la pieza antes de enviar. Si tienes la pieza a la mano pero sin estante, ubícala en
+      <strong>Recepción</strong> (<%= link_to 'Inventario → Sin ubicación', admin_inventory_unlocated_path, target: '_blank', rel: 'noopener' %>)
+      y quedará lista para asignarse.
     </div>
     <div class="form-check">
       <input type="hidden" name="<%= field_name %>" value="0" <%= "form=#{form_id}" if form_id %>>

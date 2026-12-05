@@ -163,10 +163,14 @@ class PurchaseOrder < ApplicationRecord
       # la hace ese controller; esta rama cubre el cambio directo a 'Delivered'.
       prev_available = Inventory.where(product_id: product_ids, status: :available)
                                 .group(:product_id).count
+      # Lo recibido cae en la ubicación de Recepción (si hay una configurada):
+      # así cuenta como stock físico y se puede asignar y enviar sin pasar
+      # antes por un estante. Sin Recepción, llega sin ubicación como antes.
+      receiving_location_id = InventoryLocation.receiving_location&.id
       # Solo mover a available aquellos que están en tránsito o available
       scope.where(status: :in_transit).update_all(
         status: Inventory.statuses[:available],
-        inventory_location_id: nil,
+        inventory_location_id: receiving_location_id,
         status_changed_at: Time.current,
         updated_at: Time.current
       )
@@ -176,6 +180,7 @@ class PurchaseOrder < ApplicationRecord
       )
       scope.where(status: :pre_reserved).update_all(
         status: Inventory.statuses[:reserved],
+        inventory_location_id: receiving_location_id,
         status_changed_at: Time.current,
         updated_at: Time.current
       )

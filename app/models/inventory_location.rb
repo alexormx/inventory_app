@@ -48,12 +48,15 @@ class InventoryLocation < ApplicationRecord
   # Prevent circular references
   validate :parent_cannot_be_self
   validate :parent_cannot_be_descendant
+  validate :receiving_must_be_leaf
+  validate :parent_cannot_be_receiving
 
   # ============================================
   # CALLBACKS
   # ============================================
   before_validation :generate_code, on: :create, if: -> { code.blank? }
   before_save :update_depth
+  before_save :release_previous_receiving, if: -> { receiving? && will_save_change_to_receiving? }
   after_save :update_path_cache
   after_save :update_children_path_cache, if: :saved_change_to_name?
 
@@ -61,6 +64,13 @@ class InventoryLocation < ApplicationRecord
   # SCOPES
   # ============================================
   scope :active, -> { where(active: true) }
+
+  # Ubicación de recepción vigente: activa y final. Si no hay una configurada
+  # (o quedó inactiva), las piezas recibidas siguen llegando sin ubicación.
+  def self.receiving_location
+    location = active.find_by(receiving: true)
+    location if location&.leaf?
+  end
   scope :roots, -> { where(parent_id: nil) }
   scope :by_type, ->(type) { where(location_type: type) }
   scope :ordered, -> { order(:position, :name) }
@@ -284,5 +294,23 @@ class InventoryLocation < ApplicationRecord
     return if valid_types.include?(location_type)
 
     errors.add(:location_type, "no es un tipo válido. Tipos válidos: #{valid_types.join(', ')}")
+  end
+
+  # Sólo puede haber una recepción: marcar otra libera la anterior en lugar de
+  # chocar contra el índice único.
+  def release_previous_receiving
+    self.class.where(receiving: true).where.not(id: id).update_all(receiving: false, updated_at: Time.current)
+  end
+
+  def receiving_must_be_leaf
+    return unless receiving? && persisted? && children.exists?
+
+    errors.add(:receiving, 'sólo puede marcarse en una ubicación sin sububicaciones')
+  end
+
+  def parent_cannot_be_receiving
+    return unless parent&.receiving?
+
+    errors.add(:parent_id, 'no puede ser la ubicación de recepción')
   end
 end

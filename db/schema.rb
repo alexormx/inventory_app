@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_11_07_010000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_05_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -320,11 +320,13 @@ ActiveRecord::Schema[8.0].define(version: 2026_11_07_010000) do
     t.string "path_cache"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "receiving", default: false, null: false
     t.index ["active"], name: "index_inventory_locations_on_active"
     t.index ["code"], name: "index_inventory_locations_on_code", unique: true
     t.index ["location_type"], name: "index_inventory_locations_on_location_type"
     t.index ["parent_id", "position"], name: "index_inventory_locations_on_parent_id_and_position"
     t.index ["parent_id"], name: "index_inventory_locations_on_parent_id"
+    t.index ["receiving"], name: "index_inventory_locations_one_receiving", unique: true, where: "receiving"
   end
 
   create_table "location_assignment_draft_lines", force: :cascade do |t|

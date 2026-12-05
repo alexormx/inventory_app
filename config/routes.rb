@@ -377,6 +377,7 @@ Rails.application.routes.draw do
         post :force_delivered, to: 'sale_orders_status#force_delivered'
         post :cancel_reservations, to: 'sale_orders#cancel_reservations'
         post :reassign, to: 'sale_orders#reassign'
+        post :place_missing_in_receiving
       end
     end
 

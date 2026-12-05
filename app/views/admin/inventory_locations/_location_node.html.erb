@@ -31,6 +31,9 @@
       <% unless location.active? %>
         <span class="badge bg-danger">Inactivo</span>
       <% end %>
+      <% if location.receiving? %>
+        <span class="badge bg-warning text-dark" title="Las compras recibidas llegan aquí">Recepción</span>
+      <% end %>
 
       <%# Mostrar contadores de inventario y costos %>
       <% if total_count > 0 %>

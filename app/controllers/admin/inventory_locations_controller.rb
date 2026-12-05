@@ -173,7 +173,7 @@ module Admin
     end
 
     def inventory_location_params
-      params.expect(inventory_location: %i[name code location_type description parent_id position active])
+      params.expect(inventory_location: %i[name code location_type description parent_id position active receiving])
     end
 
     def set_form_data
