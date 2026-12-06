@@ -22,7 +22,8 @@ pedido está en preparación y **qué día sale**: Correos de México (Sepomex) 
    pedido.
 4. Correo "Recibimos tu pago" con el aviso del día de envío según la paquetería
    elegida.
-5. Corregir el remitente de `PreorderMailer` (`notificaciones@tienda.test`,
+5. Correo con número de guía y enlace de rastreo al capturarla o corregirla.
+6. Corregir el remitente de `PreorderMailer` (`notificaciones@tienda.test`,
    dominio inexistente) para que herede `soporte@pasatiempos.com.mx`.
 
 ## No metas
@@ -32,7 +33,9 @@ pedido está en preparación y **qué día sale**: Correos de México (Sepomex) 
 - Copia BCC a un buzón (descartado: ver Enfoques).
 - Reenviar correos desde la bitácora.
 - Limpieza automática de registros viejos (volumen bajo; se agrega si crece).
-- Correo de "pedido enviado" (no existe hoy; siguiente paso aparte).
+- Correo de "pedido enviado" sin guía (p. ej. Sepomex antes de tener número);
+  el aviso sale cuando se captura la guía.
+- Mostrar la guía en la cuenta del cliente (posible siguiente paso).
 
 ## Anti-metas (sería un fracaso aunque funcione)
 
@@ -123,6 +126,31 @@ Contenido nuevo según `requested_shipping_method_name` /
 
 Las reglas viven en un solo lugar (helper o método del modelo), fijas en
 código; cambiar un día es un cambio de una línea.
+
+### Correo "Tu pedido va en camino" (número de guía) — agregado 2026-12-06
+
+Para que el cliente pueda rastrear su paquete. Hoy no ve la guía en ningún
+lado (ni en su cuenta ni por correo).
+
+- **Cuándo:** al hacer commit de un `Shipment` cuyo `tracking_number` cambió y
+  quedó con valor (comparando sin espacios):
+  - de vacío a con valor → "Tu pedido #N va en camino - Pasatiempos"
+  - de un valor a otro distinto (corrección) → "Actualizamos la guía de tu
+    pedido #N - Pasatiempos". **Decisión de la dueña: sí se reenvía.**
+  - Aplica a despachar desde Preparación y a editar el envío después.
+- **Solo pedidos de la tienda** (`sale_order.idempotency_key` presente), igual
+  que "Recibimos tu pago": la importación por API usa la guía de relleno
+  `A00000000MX` en históricos y no debe escribirle a nadie.
+- **No aplica** a entregas personales (`delivery_personal?` / recoger en tienda).
+- **Contenido:** paquetería, número de guía y botón "Rastrear mi pedido":
+  - FedEx → `https://www.fedex.com/fedextrack/?trknbr=<guía>` (abre la guía)
+  - DHL → `https://www.dhl.com/mx-es/home/rastreo.html?tracking-id=<guía>`
+    (abre la guía; el sitio bloquea curl, verificar en navegador)
+  - Correos de México / Sepomex →
+    `https://www.correosdemexico.gob.mx/SSLServicios/SeguimientoEnvio/Seguimiento.aspx`
+    (no acepta la guía por URL: el correo pide copiar el número)
+  - Otra paquetería → solo el número, sin botón.
+- Queda en la bitácora, ligado al pedido.
 
 ## Restricciones del proyecto
 

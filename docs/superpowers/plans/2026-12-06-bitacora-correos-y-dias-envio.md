@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Registrar en la base cada correo que la app envía (visible en Admin › Correos enviados y en la ficha del pedido) y añadir el aviso de día de envío al correo "Recibimos tu pago".
+**Goal:** Registrar en la base cada correo que la app envía (visible en Admin › Correos enviados y en la ficha del pedido), añadir el aviso de día de envío al correo "Recibimos tu pago" y avisar al cliente su número de guía (y reenviarlo si se corrige).
 
 **Architecture:** `ApplicationMailer` etiqueta cada mensaje con cabeceras internas (origen y pedido). Un interceptor de ActionMailer crea un `EmailLog` en `sending` y borra esas cabeceras; un observer lo pasa a `sent`. Las pantallas admin leen `EmailLog`. Los días de envío salen de un PORO `ShippingSchedule`.
 
@@ -34,7 +34,8 @@
 2. Falla al guardar la bitácora → el correo sale igual. *(Task 1, test `envía aunque la bitácora falle`)*
 3. Borrar un pedido con correos registrados (`SaleOrders::DestroyBlankOrder`) → se borra; los registros quedan con `sale_order_id` nulo. *(Task 1, test `sobrevive al borrado del pedido`)*
 4. HTML del correo con `<script>` en el admin → se muestra dentro de `<iframe sandbox>` sin `allow-scripts`. *(Task 2, test `aísla el html en un iframe sandbox`)*
-5. Nombre de paquetería con mayúsculas/acentos ("CORREOS DE MÉXICO", "Fedex Express") y método sin snapshot → regla correcta / ambas líneas. *(Task 4, tests de `ShippingSchedule`)*
+5. Pedidos importados por API con guía de relleno `A00000000MX` o capturados en el admin → ningún correo de guía. *(Task 5, test sin `idempotency_key`)*
+6. Nombre de paquetería con mayúsculas/acentos ("CORREOS DE MÉXICO", "Fedex Express") y método sin snapshot → regla correcta / ambas líneas. *(Task 4, tests de `ShippingSchedule`)*
 
 ---
 
@@ -341,7 +342,78 @@ git commit -m "feat(correos): días de envío en 'Recibimos tu pago'"
 
 ---
 
-### Task 5: Remitente de `PreorderMailer`
+### Task 5: Correo "Tu pedido va en camino" con número de guía
+
+**Files:**
+- Create: `app/models/tracking_link.rb`
+- Create: `app/views/order_confirmation_mailer/shipment_tracking.html.erb`, `shipment_tracking.text.erb`
+- Modify: `app/mailers/order_confirmation_mailer.rb` (acción nueva)
+- Modify: `app/models/shipment.rb` (callback)
+- Modify: `app/models/email_log.rb` (`LABELS['OrderConfirmationMailer#shipment_tracking'] = 'Guía de envío'`)
+- Test: `spec/models/tracking_link_spec.rb`, `spec/models/shipment_tracking_email_spec.rb`, `spec/mailers/shipment_tracking_mailer_spec.rb`
+
+**Interfaces:**
+- Consumes: `SaleOrder has_one :shipment`; `Shipment#delivery_personal?`; registro automático en bitácora (Task 1: el mailer debe asignar `@sale_order`).
+- Produces:
+  - `TrackingLink.for(carrier, number) -> TrackingLink::Result` con `url: String|nil`, `direct: Boolean` (true = la URL ya abre esa guía).
+    - `/fedex/i` → `"https://www.fedex.com/fedextrack/?trknbr=#{CGI.escape(number)}"`, direct
+    - `/dhl/i` → `"https://www.dhl.com/mx-es/home/rastreo.html?tracking-id=#{CGI.escape(number)}"`, direct
+    - `/correos|sepomex|mexpost/i` (sin acentos) → `"https://www.correosdemexico.gob.mx/SSLServicios/SeguimientoEnvio/Seguimiento.aspx"`, no direct
+    - otro → `url: nil`
+  - `OrderConfirmationMailer#shipment_tracking(sale_order, corrected: false)`; asuntos exactos: `"Tu pedido ##{id} va en camino - Pasatiempos"` / `"Actualizamos la guía de tu pedido ##{id} - Pasatiempos"`.
+
+- [ ] **Step 1: Write the failing tests**
+
+`spec/models/tracking_link_spec.rb`: un caso por regla de arriba, incluido `('Correos de México', 'MX123')` → url de Correos, `direct: false`; `('Estafeta', 'X')` → `url: nil`; guía con espacio se escapa.
+
+`spec/models/shipment_tracking_email_spec.rb` (pedido de tienda = `create(:sale_order, idempotency_key: SecureRandom.hex(8))`, shipment `courier` sin guía):
+```ruby
+it 'avisa al cliente cuando se captura la guía' do
+  expect { shipment.update!(tracking_number: '123456789012') }
+    .to have_enqueued_mail(OrderConfirmationMailer, :shipment_tracking).with(order, corrected: false).once
+end
+
+it 'reenvía con la guía corregida' do
+  shipment.update!(tracking_number: '111')
+  expect { shipment.update!(tracking_number: '222') }
+    .to have_enqueued_mail(OrderConfirmationMailer, :shipment_tracking).with(order, corrected: true).once
+end
+```
+Y casos `not_to have_enqueued_mail(OrderConfirmationMailer, :shipment_tracking)`: guía igual con espacios (`' 111 '` tras `'111'`); guía borrada (`nil`); otro campo cambia (`estimated_delivery`); pedido sin `idempotency_key`; `delivery_type: :personal`. Más: crear el shipment ya con guía en un pedido de tienda **sí** encola (`corrected: false`).
+
+`spec/mailers/shipment_tracking_mailer_spec.rb`: con carrier `FedEx` y guía `123456789012`, html y texto incluyen la guía, `'FedEx'` y `https://www.fedex.com/fedextrack/?trknbr=123456789012`; con `corrected: true` el asunto es el de corrección; con `Correos de México` incluye la URL de Correos y `'copia tu número de guía'`; con `Estafeta` no hay `Rastrear mi pedido`; se crea un `EmailLog` con `mailer_action: 'shipment_tracking'` y `sale_order_id` del pedido.
+
+- [ ] **Step 2: Run tests to verify they fail**
+
+Run: `~/.rvm/bin/rvm 3.2.3 do bundle exec rspec spec/models/tracking_link_spec.rb spec/models/shipment_tracking_email_spec.rb spec/mailers/shipment_tracking_mailer_spec.rb`
+Expected: FAIL con `uninitialized constant TrackingLink`.
+
+- [ ] **Step 3: Implementar**
+
+- `TrackingLink` (PORO con `Result = Data.define(:url, :direct)`), coincidencia sobre `I18n.transliterate(carrier.to_s).downcase`.
+- `Shipment`: `after_commit :enqueue_tracking_email, on: %i[create update], if: :tracking_email_due?`. `tracking_email_due?`: `saved_change_to_tracking_number?`, el valor nuevo con `strip` presente y distinto del anterior con `strip`, `!delivery_personal?`, `sale_order&.idempotency_key.present?`. `corrected` = el anterior con `strip` estaba presente. Encolar `OrderConfirmationMailer.shipment_tracking(sale_order, corrected:).deliver_later` con `rescue StandardError` + log (mismo patrón que `SaleOrder#enqueue_payment_confirmation`).
+- Mailer: asigna `@sale_order`, `@user`, `@shipment = sale_order.shipment`, `@tracking = TrackingLink.for(@shipment.carrier, @shipment.tracking_number.strip)`; `mail to: @user.email, subject: …`.
+- Plantillas con el estilo de `payment_confirmation` (`order-email-container`, header, footer). Contenido: "Tu pedido #N va en camino" (o "Actualizamos la guía de tu pedido #N" + "La guía anterior tenía un error; usa esta."), paquetería, guía en `<strong>`; si `@tracking.url`: botón "Rastrear mi pedido"; si `!@tracking.direct`: "En la página de la paquetería, copia tu número de guía para rastrearlo." Texto plano equivalente con la URL en línea aparte.
+
+- [ ] **Step 4: Run tests to verify they pass**
+
+Run: `~/.rvm/bin/rvm 3.2.3 do bundle exec rspec spec/models/tracking_link_spec.rb spec/models/shipment_tracking_email_spec.rb spec/mailers spec/models/sale_order_preparing_flow_spec.rb`
+Expected: PASS (el flujo de preparación existente sigue verde).
+
+- [ ] **Step 5: Verificar enlaces de rastreo**
+
+`curl -sL -o /dev/null -w "%{http_code}"` a la URL de FedEx y de Correos → `200`. DHL bloquea curl: anotarlo para que la dueña lo pruebe en navegador tras el deploy.
+
+- [ ] **Step 6: Commit**
+
+```bash
+git add app/models/tracking_link.rb app/models/shipment.rb app/models/email_log.rb app/mailers/order_confirmation_mailer.rb app/views/order_confirmation_mailer/shipment_tracking.* spec/models/tracking_link_spec.rb spec/models/shipment_tracking_email_spec.rb spec/mailers/shipment_tracking_mailer_spec.rb
+git commit -m "feat(correos): avisar al cliente su número de guía y reenviar si se corrige"
+```
+
+---
+
+### Task 6: Remitente de `PreorderMailer`
 
 **Files:**
 - Modify: `app/mailers/preorder_mailer.rb:4` (borrar `default from: 'notificaciones@tienda.test'`)
@@ -355,7 +427,7 @@ git commit -m "feat(correos): días de envío en 'Recibimos tu pago'"
 
 ---
 
-### Task 6: Verificación final
+### Task 7: Verificación final
 
 - [ ] **Step 1:** `~/.rvm/bin/rvm 3.2.3 do bundle exec rubocop app config` → sin ofensas nuevas.
 - [ ] **Step 2:** Suite completa sin tocar nada mientras corre: `~/.rvm/bin/rvm 3.2.3 do bundle exec rspec` → 0 fallos (system specs con `RUN_SYSTEM_SPECS=1` si se tocó UI con JS; aquí no hay JS nuevo).
