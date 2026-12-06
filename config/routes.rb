@@ -387,6 +387,9 @@ Rails.application.routes.draw do
       post :reverse, on: :member
     end
 
+    # Bitácora de correos enviados
+    resources :email_logs, only: %i[index show]
+
     # Pedidos por WhatsApp (carrito alternativo)
     resources :whatsapp_requests, only: %i[index show] do
       member do

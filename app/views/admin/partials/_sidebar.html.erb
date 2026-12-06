@@ -62,6 +62,9 @@
                                badge: badges[:whatsapp] %>
       </li>
       <li class="nav-item px-2">
+        <%= admin_sidebar_link 'Correos enviados', admin_email_logs_path, icon: 'envelope' %>
+      </li>
+      <li class="nav-item px-2">
         <%= admin_sidebar_link 'Cuentas por cobrar', admin_receivables_path, icon: 'hand-holding-dollar' %>
       </li>
       <li class="nav-item px-2 mb-1">

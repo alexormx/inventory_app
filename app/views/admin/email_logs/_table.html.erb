@@ -1,0 +1,35 @@
+<%# locals: (email_logs:, show_order: true) %>
+<div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light">
+      <tr>
+        <th>Fecha</th>
+        <th>Para</th>
+        <th>Asunto</th>
+        <th>Tipo</th>
+        <% if show_order %><th>Pedido</th><% end %>
+        <th>Estado</th>
+      </tr>
+    </thead>
+    <tbody>
+      <% email_logs.each do |log| %>
+        <tr>
+          <td class="text-nowrap small"><%= log.created_at.strftime('%d/%m/%Y %H:%M') %></td>
+          <td class="small"><%= log.to.presence || '—' %></td>
+          <td><%= link_to log.subject.presence || '(sin asunto)', admin_email_log_path(log) %></td>
+          <td class="small text-muted"><%= log.label %></td>
+          <% if show_order %>
+            <td>
+              <% if log.sale_order_id.present? %>
+                <%= link_to "##{log.sale_order_id}", admin_sale_order_path(log.sale_order_id) %>
+              <% else %>
+                <span class="text-muted">—</span>
+              <% end %>
+            </td>
+          <% end %>
+          <td><%= render 'admin/email_logs/status_badge', email_log: log %></td>
+        </tr>
+      <% end %>
+    </tbody>
+  </table>
+</div>

@@ -1,0 +1,52 @@
+<div class="admin-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <p class="admin-page-eyebrow mb-1"><%= @email_log.label %></p>
+    <h2 class="mb-0"><%= @email_log.subject.presence || '(sin asunto)' %></h2>
+  </div>
+  <%= link_to admin_email_logs_path, class: "btn btn-sm btn-outline-secondary" do %>
+    <i class="fa-solid fa-arrow-left me-1"></i> Correos enviados
+  <% end %>
+</div>
+
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-body">
+    <dl class="row mb-0 small">
+      <dt class="col-sm-2">Estado</dt>
+      <dd class="col-sm-10"><%= render 'admin/email_logs/status_badge', email_log: @email_log %></dd>
+      <dt class="col-sm-2">Para</dt>
+      <dd class="col-sm-10"><%= @email_log.to.presence || '—' %></dd>
+      <% if @email_log.cc.present? %>
+        <dt class="col-sm-2">CC</dt>
+        <dd class="col-sm-10"><%= @email_log.cc %></dd>
+      <% end %>
+      <dt class="col-sm-2">De</dt>
+      <dd class="col-sm-10"><%= @email_log.from.presence || '—' %></dd>
+      <dt class="col-sm-2">Creado</dt>
+      <dd class="col-sm-10"><%= @email_log.created_at.strftime('%d/%m/%Y %H:%M') %></dd>
+      <dt class="col-sm-2">Enviado</dt>
+      <dd class="col-sm-10"><%= @email_log.sent_at ? @email_log.sent_at.strftime('%d/%m/%Y %H:%M') : '—' %></dd>
+      <% if @email_log.sale_order_id.present? %>
+        <dt class="col-sm-2">Pedido</dt>
+        <dd class="col-sm-10"><%= link_to "##{@email_log.sale_order_id}", admin_sale_order_path(@email_log.sale_order_id) %></dd>
+      <% end %>
+    </dl>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body">
+    <% if !@email_log.body_stored? %>
+      <p class="text-muted mb-0">
+        <i class="fa-solid fa-lock me-1"></i>Contenido no guardado por seguridad (lleva enlaces de acceso a la cuenta).
+      </p>
+    <% elsif @email_log.html_body.present? %>
+      <%# sandbox vacío: sin scripts, sin formularios, sin acceso al admin. %>
+      <iframe sandbox="" srcdoc="<%= @email_log.html_body %>" title="Contenido del correo"
+              style="width: 100%; height: 600px; border: 1px solid #dee2e6; border-radius: .375rem;"></iframe>
+    <% elsif @email_log.text_body.present? %>
+      <pre class="mb-0" style="white-space: pre-wrap;"><%= @email_log.text_body %></pre>
+    <% else %>
+      <p class="text-muted mb-0">Sin contenido.</p>
+    <% end %>
+  </div>
+</div>
