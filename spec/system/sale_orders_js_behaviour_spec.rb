@@ -21,6 +21,19 @@ RSpec.describe 'Sale Order JS behaviour', :system_smoke, type: :system, js: true
     end
   end
 
+  it 'preselecciona la condición que tiene piezas (coleccionable suelto)' do
+    loose = create(:product, skip_seed_inventory: true, product_name: 'Coleccionable Suelto', product_sku: 'COL-LOOSE-9')
+    create(:inventory, product: loose, status: :available, item_condition: 'loose',
+                       inventory_location: create(:inventory_location))
+    visit new_admin_sale_order_path
+
+    select_product(loose)
+
+    row = find('#order-items-table tbody tr.item-row')
+    expect(row.find('select.item-condition').value).to eq('loose')
+    expect(row).to have_css('.item-condition-stock', text: '1')
+  end
+
   it 'adds a single row per product selection and updates totals live' do
     visit new_admin_sale_order_path
 

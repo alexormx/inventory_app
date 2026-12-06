@@ -22,7 +22,9 @@ module SaleOrders
       def other_conditions? = other_conditions.any?
     end
 
-    ACTIVE_STATUSES = QueueShortageAsPreorders::ACTIVE_STATUSES
+    # También en Preparación: ahí todavía se agregan líneas y es donde más
+    # duele descubrir la condición equivocada (ya no entran a la cola).
+    ACTIVE_STATUSES = (QueueShortageAsPreorders::ACTIVE_STATUSES + ['Preparing']).freeze
 
     def self.call(sale_order) = new(sale_order).call
 

@@ -63,6 +63,8 @@ function initializeSaleOrderProductSelection() {
     // Precio de venta actual del catálogo (Product#selling_price) como precio unitario.
     row.querySelector(".item-unit-cost").value = product.selling_price ?? 0;
 
+    applyDefaultCondition(row, product);
+
     // Fill stock info (for sale orders)
     const stockCell = row.querySelector(".item-stock-cell");
     if (stockCell && product.stock_available !== undefined) {
@@ -265,6 +267,26 @@ function buildConditionSelect(index) {
     select.appendChild(option);
   });
   return select;
+}
+
+// Preselecciona la condición que sí tiene piezas (p. ej. "Suelto" en un
+// coleccionable) y muestra cuántas hay de cada una.
+function applyDefaultCondition(row, product) {
+  const select = row.querySelector(".item-condition");
+  if (!select) return;
+  const wanted = product.default_condition;
+  if (wanted && Array.from(select.options).some((o) => o.value === wanted)) select.value = wanted;
+
+  const counts = product.stock_by_condition || {};
+  const labels = Object.fromEntries(Array.from(select.options).map((o) => [o.value, o.textContent]));
+  const parts = Object.entries(counts)
+    .filter(([, n]) => n > 0)
+    .map(([cond, n]) => `${labels[cond] || cond}: ${n}`);
+  if (parts.length === 0) return;
+  const hint = createElementWithClasses("small", ["text-muted", "d-block", "item-condition-stock"], {
+    text: `Libres — ${parts.join(", ")}`
+  });
+  select.insertAdjacentElement("afterend", hint);
 }
 
 function buildInputTd(field, index, context, options = {}) {
