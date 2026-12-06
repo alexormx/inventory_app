@@ -46,6 +46,11 @@
       <li class="nav-item px-2">
         <%= admin_sidebar_link 'Órdenes de venta', admin_sale_orders_path, icon: 'receipt', section: true %>
       </li>
+      <% if admin_sidebar_open?(admin_sale_orders_path, admin_email_logs_path) %>
+        <li class="nav-item px-2 ps-4 mb-1">
+          <%= admin_sidebar_link 'Correos enviados', admin_email_logs_path, icon: 'envelope', section: true %>
+        </li>
+      <% end %>
       <li class="nav-item px-2">
         <%= admin_sidebar_link 'Alertas de órdenes', admin_order_alerts_path, icon: 'triangle-exclamation', section: true,
                                badge: badges[:order_alerts] %>
@@ -60,9 +65,6 @@
       <li class="nav-item px-2">
         <%= admin_sidebar_link 'Pedidos WhatsApp', admin_whatsapp_requests_path, icon: 'comment-dots', section: true,
                                badge: badges[:whatsapp] %>
-      </li>
-      <li class="nav-item px-2">
-        <%= admin_sidebar_link 'Correos enviados', admin_email_logs_path, icon: 'envelope' %>
       </li>
       <li class="nav-item px-2">
         <%= admin_sidebar_link 'Cuentas por cobrar', admin_receivables_path, icon: 'hand-holding-dollar' %>
