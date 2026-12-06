@@ -12,6 +12,7 @@ class EmailLog < ApplicationRecord
     'OrderConfirmationMailer#order_confirmation' => 'Confirmación de pedido',
     'OrderConfirmationMailer#mercado_pago_ticket' => 'Ficha de pago',
     'OrderConfirmationMailer#payment_confirmation' => 'Recibimos tu pago',
+    'OrderConfirmationMailer#shipment_tracking' => 'Guía de envío',
     'PreorderMailer#assigned' => 'Preventa lista',
     'WhatsappRequestMailer#new_request_admin' => 'Aviso de pedido WhatsApp',
     'Devise::Mailer#confirmation_instructions' => 'Confirmar cuenta',

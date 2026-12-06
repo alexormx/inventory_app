@@ -30,6 +30,24 @@ class OrderConfirmationMailer < ApplicationMailer
     )
   end
 
+  # Número de guía para que el cliente rastree su paquete; con corrected: true
+  # cuando se corrigió una guía capturada mal.
+  def shipment_tracking(sale_order, corrected: false)
+    @sale_order = sale_order
+    @user = sale_order.user
+    @shipment = sale_order.shipment
+    @corrected = corrected
+    @tracking_number = @shipment.tracking_number.to_s.strip
+    @tracking = TrackingLink.for(@shipment.carrier, @tracking_number)
+
+    subject = if corrected
+                "Actualizamos la guía de tu pedido ##{@sale_order.id} - Pasatiempos"
+              else
+                "Tu pedido ##{@sale_order.id} va en camino - Pasatiempos"
+              end
+    mail(to: @user.email, subject: subject)
+  end
+
   def payment_confirmation(sale_order)
     @sale_order = sale_order
     @user = sale_order.user

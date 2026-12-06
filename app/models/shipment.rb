@@ -24,6 +24,10 @@ class Shipment < ApplicationRecord
   before_update :update_last_status_change
   after_update :sync_sale_order_status_from_shipment, if: :saved_change_to_status?
   after_save :update_sale_order_totals_if_shipping_changed
+  # Al capturar (o corregir) la guía de un pedido de la tienda, el cliente
+  # recibe el número para rastrearlo. Pedidos del admin o importados por API
+  # (sin idempotency_key) no avisan: los históricos traen guía de relleno.
+  after_commit :enqueue_tracking_email, on: %i[create update], if: :tracking_email_due?
 
   enum :status, { pending: 0, shipped: 1, delivered: 2, canceled: 3, returned: 4 }, default: :pending
   enum :delivery_type, { courier: 0, personal: 1 }, default: :courier, prefix: :delivery
@@ -35,6 +39,20 @@ class Shipment < ApplicationRecord
   end
 
   private
+
+  def tracking_email_due?
+    return false unless saved_change_to_tracking_number?
+
+    before, after = saved_change_to_tracking_number.map { |v| v.to_s.strip }
+    after.present? && after != before && !delivery_personal? && sale_order&.idempotency_key.present?
+  end
+
+  def enqueue_tracking_email
+    corrected = saved_change_to_tracking_number.first.to_s.strip.present?
+    OrderConfirmationMailer.shipment_tracking(sale_order, corrected: corrected).deliver_later
+  rescue StandardError => e
+    Rails.logger.error("[Shipment] Could not enqueue tracking email for order #{sale_order_id} (#{e.class})")
+  end
 
   def pieces_assigned_before_dispatch
     missing = sale_order&.lines_missing_pieces.to_a

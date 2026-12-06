@@ -1,0 +1,37 @@
+<div class="order-email-container">
+      <div class="order-email-header">
+        <h1><%= @corrected ? 'Actualizamos tu guía' : '¡Tu pedido va en camino!' %></h1>
+      </div>
+
+      <div class="order-email-content">
+        <p>Hola <%= @user.name.presence || @user.email %>,</p>
+        <% if @corrected %>
+          <p>Actualizamos la guía de tu pedido <strong>#<%= @sale_order.id %></strong>. La guía anterior tenía un error; usa esta.</p>
+        <% else %>
+          <p>Tu pedido <strong>#<%= @sale_order.id %></strong> ya fue enviado.</p>
+        <% end %>
+
+        <div class="order-email-summary">
+          <h2>Pedido #<%= @sale_order.id %></h2>
+          <p><strong>Paquetería:</strong> <%= @shipment.carrier %></p>
+          <p><strong>Número de guía:</strong> <%= @tracking_number %></p>
+        </div>
+
+        <% if @tracking.url %>
+          <p style="text-align: center; margin: 24px 0;">
+            <a href="<%= @tracking.url %>" class="button"
+               style="display: inline-block; padding: 12px 24px; background-color: #0d6efd; color: #ffffff; text-decoration: none; border-radius: 6px;">Rastrear mi pedido</a>
+          </p>
+          <% unless @tracking.direct %>
+            <p>En la página de la paquetería, copia tu número de guía para rastrearlo.</p>
+          <% end %>
+        <% end %>
+
+        <p>Si tienes alguna pregunta, no dudes en contactarnos indicando el número de pedido.</p>
+      </div>
+
+      <div class="order-email-footer">
+        <p>Pasatiempos - Tu tienda de confianza</p>
+        <p>Este es un correo automático, por favor no respondas a este mensaje.</p>
+      </div>
+</div>
