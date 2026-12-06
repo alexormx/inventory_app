@@ -42,6 +42,13 @@ RSpec.describe EmailLog, type: :model do
     expect(described_class.search('luis')).to contain_exactly(other)
   end
 
+  it 'encuentra el pedido escrito como se muestra, con #' do
+    order = create(:sale_order)
+    mine = log(sale_order: order)
+
+    expect(described_class.search("##{order.id}")).to contain_exactly(mine)
+  end
+
   it 'usa una etiqueta legible o el nombre técnico' do
     expect(log.label).to eq('Recibimos tu pago')
     expect(log(mailer: 'FooMailer', mailer_action: 'bar').label).to eq('FooMailer#bar')

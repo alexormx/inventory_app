@@ -26,7 +26,8 @@ class EmailLog < ApplicationRecord
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
   def self.search(query)
-    q = query.to_s.strip
+    # La tabla muestra los pedidos como "#SO-...": se acepta igual al buscar.
+    q = query.to_s.strip.delete_prefix('#').strip
     return all if q.blank?
 
     where('email_logs."to" ILIKE :p OR email_logs.sale_order_id = :q',

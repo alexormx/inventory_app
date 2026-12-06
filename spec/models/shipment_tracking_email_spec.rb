@@ -27,6 +27,16 @@ RSpec.describe 'Correo de número de guía', type: :model do
       .to have_enqueued_mail(OrderConfirmationMailer, :shipment_tracking).with(order, corrected: false).once
   end
 
+  it 'avisa aunque en la misma edición se marque entregado' do
+    order.payments.create!(amount: order.total_order_value, payment_method: :efectivo, status: 'Completed')
+    shipment
+    # Cargado desde la orden, como en Admin::ShipmentsController: la orden
+    # vuelve a guardar este mismo objeto al pasar a Delivered.
+    loaded = order.reload.shipment
+    expect { loaded.update!(tracking_number: '555', status: :delivered) }
+      .to have_enqueued_mail(OrderConfirmationMailer, :shipment_tracking).with(order, corrected: false).once
+  end
+
   it 'no reenvía si sólo cambian espacios' do
     shipment.update!(tracking_number: '111')
     expect { shipment.update!(tracking_number: ' 111 ') }.not_to tracking_mail
