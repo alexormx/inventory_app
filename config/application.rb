@@ -35,9 +35,5 @@ module InventoryApp
     #
     # config.time_zone = "Central Time (US & Canada)"
     # config.eager_load_paths << Rails.root.join("extras")
-
-    # Bitácora de correos enviados (Admin › Correos enviados).
-    config.action_mailer.interceptors = %w[EmailLogging::Interceptor]
-    config.action_mailer.observers = %w[EmailLogging::Observer]
   end
 end
