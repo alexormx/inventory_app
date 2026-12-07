@@ -13,7 +13,9 @@
           <p><strong>Estado:</strong> Confirmado</p>
         </div>
 
-        <p>Te notificaremos cuando tu pedido sea enviado.</p>
+        <% ShippingSchedule.notices_for(@sale_order).each do |notice| %>
+          <p><strong><%= notice %></strong></p>
+        <% end %>
         <p>Si tienes alguna pregunta, no dudes en contactarnos indicando el número de pedido.</p>
       </div>
 

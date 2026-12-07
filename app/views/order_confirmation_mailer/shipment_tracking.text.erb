@@ -1,0 +1,29 @@
+<%= @corrected ? 'Actualizamos tu guía' : '¡Tu pedido va en camino!' %>
+=====================================
+
+Hola <%= @user.name.presence || @user.email %>,
+
+<% if @corrected %>
+Actualizamos la guía de tu pedido #<%= @sale_order.id %>. La guía anterior tenía un error; usa esta.
+<% else %>
+Tu pedido #<%= @sale_order.id %> ya fue enviado.
+<% end %>
+
+PEDIDO #<%= @sale_order.id %>
+-------------------------------------
+Paquetería: <%= @shipment.carrier %>
+Número de guía: <%= @tracking_number %>
+<% if @tracking.url %>
+
+Rastrea tu pedido aquí:
+<%= @tracking.url %>
+<% unless @tracking.direct %>
+En la página de la paquetería, copia tu número de guía para rastrearlo.
+<% end %>
+<% end %>
+
+Si tienes alguna pregunta, no dudes en contactarnos indicando el número de pedido.
+
+=====================================
+Pasatiempos - Tu tienda de confianza
+Este es un correo automático, por favor no respondas a este mensaje.

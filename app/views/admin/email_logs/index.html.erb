@@ -1,0 +1,36 @@
+<div class="admin-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <p class="admin-page-eyebrow mb-1">Lo que la app le ha enviado a clientes y al admin</p>
+    <h2 class="mb-0"><i class="fa-solid fa-envelope text-primary me-2"></i>Correos enviados</h2>
+  </div>
+</div>
+
+<%= form_with url: admin_email_logs_path, method: :get, local: true, class: "row g-2 mb-3" do %>
+  <div class="col-md-3">
+    <%= select_tag :status,
+          options_for_select([['Todos', ''], ['Enviado', 'sent'], ['No enviado', 'failed'], ['Enviando', 'sending']], @status_filter),
+          class: "form-select form-select-sm" %>
+  </div>
+  <div class="col-md-5">
+    <%= text_field_tag :q, @q, class: "form-control form-control-sm", placeholder: "Buscar por correo o número de pedido..." %>
+  </div>
+  <div class="col-md-2">
+    <%= submit_tag "Filtrar", class: "btn btn-primary btn-sm w-100" %>
+  </div>
+<% end %>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <% if @email_logs.any? %>
+      <%= render 'admin/email_logs/table', email_logs: @email_logs %>
+    <% else %>
+      <p class="text-muted p-3 mb-0">No hay correos que coincidan.</p>
+    <% end %>
+  </div>
+</div>
+
+<% if @email_logs.total_pages > 1 %>
+  <div class="d-flex justify-content-center mt-3">
+    <%= paginate @email_logs %>
+  </div>
+<% end %>

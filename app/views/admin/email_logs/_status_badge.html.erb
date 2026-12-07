@@ -1,0 +1,2 @@
+<% label, color = { sent: ['Enviado', 'success'], failed: ['No enviado', 'danger'], sending: ['Enviando', 'secondary'] }.fetch(email_log.display_status) %>
+<span class="badge bg-<%= color %>"><%= label %></span>

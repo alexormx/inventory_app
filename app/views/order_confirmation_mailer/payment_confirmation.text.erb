@@ -10,7 +10,9 @@ PEDIDO #<%= @sale_order.id %>
 Total pagado: <%= number_to_currency(@sale_order.total_paid, unit: "$") %>
 Estado: Confirmado
 
-Te notificaremos cuando tu pedido sea enviado.
+<% ShippingSchedule.notices_for(@sale_order).each do |notice| %>
+<%= notice %>
+<% end %>
 Si tienes alguna pregunta, no dudes en contactarnos indicando el número de pedido.
 
 =====================================

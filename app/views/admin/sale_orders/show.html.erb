@@ -379,6 +379,23 @@
     <%= render "admin/shipments/button", sale_order: @sale_order %>
   </turbo-frame>
 
+  <%# Correos enviados de este pedido (bitácora) %>
+  <div class="card border-0 shadow-sm mb-4">
+    <div class="card-header bg-transparent border-0">
+      <h6 class="mb-0"><i class="fa-solid fa-envelope text-muted me-2"></i>Correos</h6>
+    </div>
+    <% email_logs = @sale_order.email_logs.recent %>
+    <% if email_logs.any? %>
+      <div class="card-body p-0">
+        <%= render 'admin/email_logs/table', email_logs: email_logs, show_order: false %>
+      </div>
+    <% else %>
+      <div class="card-body">
+        <p class="text-muted small mb-0">No se han enviado correos de este pedido.</p>
+      </div>
+    <% end %>
+  </div>
+
   <%# Notas %>
   <% if @sale_order.notes.present? %>
     <div class="card border-0 shadow-sm mb-4">

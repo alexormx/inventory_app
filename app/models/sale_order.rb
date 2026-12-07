@@ -41,6 +41,8 @@ class SaleOrder < ApplicationRecord
   has_many :payments, dependent: :restrict_with_error
   has_one :shipment, dependent: :restrict_with_error
   has_one :order_shipping_address, dependent: :destroy
+  # Sin dependent: la FK de email_logs nulifica al borrar el pedido.
+  has_many :email_logs
   has_many :sale_order_items, dependent: :destroy
   has_many :products, through: :sale_order_items
 

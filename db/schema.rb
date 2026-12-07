@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_05_010000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_06_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -171,6 +171,28 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_05_010000) do
     t.index ["post_id"], name: "index_comments_on_post_id"
     t.index ["status"], name: "index_comments_on_status"
     t.index ["user_id"], name: "index_comments_on_user_id"
+  end
+
+  create_table "email_logs", force: :cascade do |t|
+    t.string "to"
+    t.string "cc"
+    t.string "bcc"
+    t.string "from"
+    t.string "subject"
+    t.string "mailer"
+    t.string "mailer_action"
+    t.string "sale_order_id"
+    t.text "html_body"
+    t.text "text_body"
+    t.string "status", default: "sending", null: false
+    t.datetime "sent_at"
+    t.string "message_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_at"], name: "index_email_logs_on_created_at"
+    t.index ["message_id"], name: "index_email_logs_on_message_id"
+    t.index ["sale_order_id"], name: "index_email_logs_on_sale_order_id"
+    t.index ["status"], name: "index_email_logs_on_status"
   end
 
   create_table "favorites", force: :cascade do |t|
@@ -1177,6 +1199,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_05_010000) do
   add_foreign_key "collectible_ai_lookups", "users", on_delete: :cascade
   add_foreign_key "comments", "posts"
   add_foreign_key "comments", "users"
+  add_foreign_key "email_logs", "sale_orders", on_delete: :nullify
   add_foreign_key "favorites", "products", on_delete: :cascade
   add_foreign_key "favorites", "users", on_delete: :cascade
   add_foreign_key "inventories", "inventory_locations"
