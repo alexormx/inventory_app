@@ -48,6 +48,15 @@ class OrderConfirmationMailer < ApplicationMailer
     mail(to: @user.email, subject: subject)
   end
 
+  # Aviso simple de que el pedido se canceló, con contacto para dudas. Sólo
+  # se cancelan pedidos pendientes y sin pago, así que no hay reembolso.
+  def order_canceled(sale_order)
+    @sale_order = sale_order
+    @user = sale_order.user
+
+    mail(to: @user.email, subject: "Tu pedido ##{@sale_order.id} fue cancelado - Pasatiempos")
+  end
+
   def payment_confirmation(sale_order)
     @sale_order = sale_order
     @user = sale_order.user

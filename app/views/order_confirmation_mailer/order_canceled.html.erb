@@ -1,0 +1,19 @@
+<div class="order-email-container">
+      <div class="order-email-header">
+        <h1>Tu pedido fue cancelado</h1>
+      </div>
+
+      <div class="order-email-content">
+        <p>Hola <%= @user.name.presence || @user.email %>,</p>
+        <p>Te avisamos que tu pedido <strong>#<%= @sale_order.id %></strong> fue cancelado.</p>
+
+        <p>Si tienes alguna duda, escríbenos a
+          <a href="mailto:soporte@pasatiempos.com.mx">soporte@pasatiempos.com.mx</a>
+          indicando el número de pedido.</p>
+      </div>
+
+      <div class="order-email-footer">
+        <p>Pasatiempos - Tu tienda de confianza</p>
+        <p>Este es un correo automático, por favor no respondas a este mensaje.</p>
+      </div>
+</div>
