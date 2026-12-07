@@ -46,6 +46,7 @@ module SaleOrders
         Rails.logger.info "[CancelOrderService] SO #{sale_order.id} canceled, #{@released_count} inventories released"
       end
 
+      notify_customer if @canceled
       sale_order.reload
     end
 
@@ -57,8 +58,19 @@ module SaleOrders
     def cancel_sale_order!
       sale_order.cancellation_authorized = true
       sale_order.update!(status: 'Canceled')
+      @canceled = true
     ensure
       sale_order.cancellation_authorized = false
+    end
+
+    # Sólo pedidos de la tienda en línea (con idempotency_key): los del admin
+    # o importados por API no avisan al cliente.
+    def notify_customer
+      return if sale_order.idempotency_key.blank?
+
+      OrderConfirmationMailer.order_canceled(sale_order).deliver_later
+    rescue StandardError => e
+      Rails.logger.error("[CancelOrderService] Could not enqueue cancel email for order #{sale_order.id} (#{e.class})")
     end
 
     def block_if_payment_review_required!
