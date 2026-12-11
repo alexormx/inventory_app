@@ -92,6 +92,11 @@ RSpec.describe 'Protección del boletín contra bots', type: :request do
     expect(NewsletterSubscriber.count).to eq(3)
   end
 
+  it 'guarda la IP del suscriptor' do
+    subscribe('ana@example.com', ip: '9.8.7.6')
+    expect(NewsletterSubscriber.find_by(email: 'ana@example.com').ip_address).to eq('9.8.7.6')
+  end
+
   it 'descarta la suscripción con el campo oculto lleno' do
     expect { subscribe('bot@example.com', extra: { website: 'x' }) }.not_to change(NewsletterSubscriber, :count)
   end

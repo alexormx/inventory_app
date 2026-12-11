@@ -61,7 +61,7 @@ RSpec.describe 'admin/partials/_sidebar.html.erb', type: :view do
     let(:sub_links) do
       ['Vinculación catálogo', 'Revisión catálogo', 'Agregar coleccionable', 'Descubrir nuevos productos',
        'Sin ubicación', 'Explorar ubicaciones', 'Verificación física', 'Transferir', 'Correos enviados',
-       'Suscriptores del boletín']
+       'Suscriptores del boletín', 'Intentos bloqueados']
     end
 
     it 'hides section sub-links outside their section' do
@@ -82,6 +82,8 @@ RSpec.describe 'admin/partials/_sidebar.html.erb', type: :view do
       expect(labels_at('/admin/email_logs')).to include('Correos enviados')
       expect(labels_at('/admin/users')).to include('Suscriptores del boletín')
       expect(labels_at('/admin/newsletter_subscribers')).to include('Suscriptores del boletín')
+      expect(labels_at('/admin/users')).to include('Intentos bloqueados')
+      expect(labels_at('/admin/blocked_attempts')).to include('Intentos bloqueados')
     end
 
     it 'does not open the inventory sub-links on sibling inventory pages' do

@@ -5,15 +5,22 @@ class NewsletterSubscribersController < ApplicationController
   THROTTLE = IpThrottle.new('newsletter', limit: 3, period: 1.hour)
 
   def create
-    return redirect_back(fallback_location: root_path, notice: '¡Gracias por suscribirte!') if params[:website].present?
+    if params[:website].present?
+      BlockedAttempt.track(request, kind: 'newsletter', reason: 'honeypot')
+      return redirect_back(fallback_location: root_path, notice: '¡Gracias por suscribirte!')
+    end
 
     ip = ClientIp.from(request)
-    return redirect_back(fallback_location: root_path, alert: 'Demasiados intentos. Intenta de nuevo más tarde.') unless THROTTLE.allowed?(ip)
+    unless THROTTLE.allowed?(ip)
+      BlockedAttempt.track(request, kind: 'newsletter', reason: 'throttled')
+      return redirect_back(fallback_location: root_path, alert: 'Demasiados intentos. Intenta de nuevo más tarde.')
+    end
 
     @subscriber = NewsletterSubscriber.find_or_initialize_by(email: subscriber_params[:email]&.downcase&.strip)
 
     if @subscriber.new_record?
       @subscriber.subscribed_at = Time.current
+      @subscriber.ip_address = ip
       if @subscriber.save
         THROTTLE.record(ip)
         respond_to do |format|

@@ -13,7 +13,10 @@ module Admin
       scope = NewsletterSubscriber.order(created_at: :desc, id: :desc)
       scope = scope.active if @status_filter == 'active'
       scope = scope.where.not(unsubscribed_at: nil) if @status_filter == 'unsubscribed'
-      scope = scope.where('email ILIKE ?', "%#{NewsletterSubscriber.sanitize_sql_like(@q)}%") if @q.present?
+      if @q.present?
+        like = "%#{NewsletterSubscriber.sanitize_sql_like(@q)}%"
+        scope = scope.where('email ILIKE :q OR ip_address ILIKE :q', q: like)
+      end
 
       @subscribers = scope.page(params[:page]).per(50)
       @users_by_email = User.where(email: @subscribers.map(&:email)).index_by(&:email)
