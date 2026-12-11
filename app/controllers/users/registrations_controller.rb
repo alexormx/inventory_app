@@ -44,12 +44,14 @@ module Users
     def discard_bot_signup
       return if params[:website].blank?
 
+      BlockedAttempt.track(request, kind: 'signup', reason: 'honeypot')
       redirect_to root_path, notice: t('devise.registrations.signed_up_but_unconfirmed')
     end
 
     def throttle_signup
       return if SIGNUP_THROTTLE.allowed?(ClientIp.from(request))
 
+      BlockedAttempt.track(request, kind: 'signup', reason: 'throttled')
       redirect_to new_user_registration_path,
                   alert: 'Demasiados registros desde tu conexión. Intenta de nuevo en una hora.'
     end

@@ -390,6 +390,7 @@ Rails.application.routes.draw do
     # Bitácora de correos enviados
     resources :email_logs, only: %i[index show]
     resources :newsletter_subscribers, only: %i[index destroy]
+    resources :blocked_attempts, only: %i[index]
 
     # Pedidos por WhatsApp (carrito alternativo)
     resources :whatsapp_requests, only: %i[index show] do

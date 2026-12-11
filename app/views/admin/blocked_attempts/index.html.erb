@@ -1,0 +1,58 @@
+<div class="admin-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <p class="admin-page-eyebrow mb-1">Registros y suscripciones frenados por límite de IP o campo trampa</p>
+    <h2 class="mb-0"><i class="fa-solid fa-user-shield text-primary me-2"></i>Intentos bloqueados</h2>
+  </div>
+</div>
+
+<%= form_with url: admin_blocked_attempts_path, method: :get, local: true, class: "row g-2 mb-3 align-items-center" do %>
+  <div class="col-auto"><label for="min" class="col-form-label col-form-label-sm">Mínimo de intentos</label></div>
+  <div class="col-auto"><%= number_field_tag :min, @min, min: 1, class: "form-control form-control-sm", style: "width: 7rem" %></div>
+  <div class="col-auto"><%= submit_tag "Filtrar", class: "btn btn-primary btn-sm" %></div>
+<% end %>
+
+<div class="card border-0 shadow-sm mb-3">
+  <div class="card-body p-0">
+    <% if @ips.any? %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>IP</th>
+              <th>País</th>
+              <th class="text-end">Intentos</th>
+              <th>Detalle</th>
+              <th>Último intento</th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @ips.each do |row| %>
+              <tr>
+                <td class="font-monospace"><%= row[:ip] %></td>
+                <td><%= row[:country].presence || '—' %></td>
+                <td class="text-end fw-semibold"><%= row[:total] %></td>
+                <td class="small">
+                  <% row[:details].each do |d| %>
+                    <div><%= BlockedAttempt::KIND_LABELS[d.kind] %> · <%= BlockedAttempt::REASON_LABELS[d.reason] %>: <%= d.attempts_count %></div>
+                  <% end %>
+                </td>
+                <td class="text-nowrap small"><%= l(row[:last].in_time_zone('America/Mexico_City'), format: '%d/%m/%Y %H:%M') %></td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-muted p-3 mb-0">No hay intentos bloqueados con ese mínimo.</p>
+    <% end %>
+  </div>
+</div>
+
+<% if @ips.any? %>
+  <div class="card border-0 shadow-sm">
+    <div class="card-body">
+      <p class="small text-muted mb-2">Lista para pegar en una regla de Cloudflare (<code>ip.src in {…}</code>):</p>
+      <textarea class="form-control font-monospace small" rows="3" readonly><%= @ips.map { |r| r[:ip] }.join(' ') %></textarea>
+    </div>
+  </div>
+<% end %>

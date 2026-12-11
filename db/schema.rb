@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_11_010000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_11_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -65,6 +65,19 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_11_010000) do
     t.datetime "updated_at", null: false
     t.index ["created_by_id"], name: "index_api_keys_on_created_by_id"
     t.index ["token_digest"], name: "index_api_keys_on_token_digest", unique: true
+  end
+
+  create_table "blocked_attempts", force: :cascade do |t|
+    t.string "ip_address", null: false
+    t.string "country"
+    t.string "kind", null: false
+    t.string "reason", null: false
+    t.integer "attempts_count", default: 0, null: false
+    t.datetime "last_attempt_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["ip_address", "kind", "reason"], name: "index_blocked_attempts_on_ip_address_and_kind_and_reason", unique: true
+    t.index ["last_attempt_at"], name: "index_blocked_attempts_on_last_attempt_at"
   end
 
   create_table "canceled_order_items", force: :cascade do |t|
@@ -408,7 +421,9 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_11_010000) do
     t.datetime "unsubscribed_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "ip_address"
     t.index ["email"], name: "index_newsletter_subscribers_on_email", unique: true
+    t.index ["ip_address"], name: "index_newsletter_subscribers_on_ip_address"
   end
 
   create_table "order_shipping_addresses", force: :cascade do |t|
