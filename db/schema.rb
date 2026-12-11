@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_06_010000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_11_010000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -1118,12 +1118,19 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_06_010000) do
     t.string "default_credit_terms", default: "none", null: false
     t.decimal "credit_limit", precision: 12, scale: 2
     t.boolean "self_registered", default: false, null: false
+    t.string "signup_ip"
+    t.integer "sign_in_count", default: 0, null: false
+    t.datetime "current_sign_in_at"
+    t.datetime "last_sign_in_at"
+    t.string "current_sign_in_ip"
+    t.string "last_sign_in_ip"
     t.index ["api_token"], name: "index_users_on_api_token", unique: true
     t.index ["confirmation_token"], name: "index_users_on_confirmation_token", unique: true
     t.index ["credit_enabled"], name: "index_users_on_credit_enabled"
     t.index ["default_credit_terms"], name: "index_users_on_default_credit_terms"
     t.index ["email"], name: "index_users_on_email", unique: true
     t.index ["reset_password_token"], name: "index_users_on_reset_password_token", unique: true
+    t.index ["signup_ip"], name: "index_users_on_signup_ip"
   end
 
   create_table "visitor_logs", force: :cascade do |t|

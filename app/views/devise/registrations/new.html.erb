@@ -1,6 +1,7 @@
 <main class="form-signin w-100 m-auto">
   <%= form_for(resource, as: resource_name, url: registration_path(resource_name)) do |f| %>
     <%= render "devise/shared/error_messages", resource: resource %>
+    <%= render "shared/honeypot" %>
     <h1 class="h3 mb-3 fw-normal"><%= t('.sign_up') %></h1>
 
     <div class="form-floating">

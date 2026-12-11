@@ -5,7 +5,7 @@ class User < ApplicationRecord
   # :confirmable, :lockable, :timeoutable, :trackable, and :omniauthable
   devise :database_authenticatable, :registerable,
          :recoverable, :rememberable, :validatable,
-         :confirmable
+         :confirmable, :trackable
 
   before_validation :normalize_blank_email
   # before_validation :generate_placeholder_email, if: :offline_customer?
@@ -110,5 +110,13 @@ class User < ApplicationRecord
 
   def generate_api_token
     self.api_token = SecureRandom.hex(20)
+  end
+
+  protected
+
+  # Devise :trackable usa request.remote_ip, que detrás de Cloudflare es la IP
+  # de Cloudflare; se guarda la del cliente.
+  def extract_ip_from(request)
+    ClientIp.from(request)
   end
 end

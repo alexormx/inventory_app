@@ -195,6 +195,11 @@ module Admin
 
     def show
       @user = User.find(params[:id])
+      # IPs desde las que navegó con sesión iniciada (bitácora de visitas).
+      @visitor_ips = VisitorLog.where(user_id: @user.id).group(:ip_address)
+                               .order(Arel.sql('MAX(COALESCE(last_visited_at, updated_at)) DESC')).limit(10)
+                               .pluck(:ip_address, Arel.sql('MAX(country)'), Arel.sql('SUM(visit_count)'),
+                                      Arel.sql('MAX(COALESCE(last_visited_at, updated_at))'))
 
       # Estadísticas del usuario. Las canceladas quedan fuera de los totales
       # financieros pero siguen contándose y listándose como historial.

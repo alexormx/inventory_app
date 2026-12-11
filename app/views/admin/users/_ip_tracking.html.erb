@@ -1,0 +1,38 @@
+<% fmt = ->(t) { t ? l(t.in_time_zone('America/Mexico_City'), format: '%d/%m/%Y %H:%M') : '—' } %>
+<div class="card border-0 shadow-sm mb-4">
+  <div class="card-header bg-white border-0">
+    <h5 class="mb-0"><i class="fa-solid fa-network-wired me-2 text-primary"></i>Accesos e IPs</h5>
+  </div>
+  <div class="card-body small">
+    <div class="mb-2">
+      <div class="text-muted">IP de registro</div>
+      <div class="font-monospace"><%= @user.signup_ip.presence || 'Sin registro' %></div>
+    </div>
+    <div class="mb-2">
+      <div class="text-muted">Último inicio de sesión</div>
+      <div><span class="font-monospace"><%= @user.current_sign_in_ip.presence || '—' %></span> · <%= fmt.call(@user.current_sign_in_at) %></div>
+    </div>
+    <div class="mb-2">
+      <div class="text-muted">Inicio de sesión anterior</div>
+      <div><span class="font-monospace"><%= @user.last_sign_in_ip.presence || '—' %></span> · <%= fmt.call(@user.last_sign_in_at) %></div>
+    </div>
+    <div class="mb-3">
+      <div class="text-muted">Inicios de sesión</div>
+      <div><%= @user.sign_in_count %></div>
+    </div>
+
+    <div class="text-muted mb-1">IPs de navegación con sesión</div>
+    <% if @visitor_ips.any? %>
+      <ul class="list-unstyled mb-0">
+        <% @visitor_ips.each do |ip, country, visits, last_seen| %>
+          <li class="d-flex justify-content-between">
+            <span class="font-monospace text-truncate me-2"><%= ip %><%= " (#{country})" if country.present? %></span>
+            <span class="text-muted text-nowrap"><%= visits.to_i %> · <%= fmt.call(last_seen) %></span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <div class="text-muted">— Sin visitas registradas</div>
+    <% end %>
+  </div>
+</div>
