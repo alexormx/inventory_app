@@ -112,8 +112,7 @@ class ApplicationController < ActionController::Base
   end
 
   def real_ip_from_cloudflare
-    request.headers['CF-Connecting-IP'] ||
-      request.headers['X-Forwarded-For']&.split(',')&.first&.strip
+    ClientIp.from(request)
   end
 
   def ensure_confirmed_user!

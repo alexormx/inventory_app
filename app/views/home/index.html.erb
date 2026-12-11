@@ -310,6 +310,7 @@
         <h2 class="display-6 fw-bold mb-3">¡Mantente al día!</h2>
         <p class="lead mb-4">Recibe las últimas novedades, ofertas exclusivas y lanzamientos directamente en tu correo.</p>
         <%= form_with model: NewsletterSubscriber.new, url: newsletter_subscribers_path, class: "row g-3 justify-content-center" do |f| %>
+          <%= render "shared/honeypot" %>
           <div class="col-12 col-md-7">
             <%= f.email_field :email, class: "form-control form-control-lg", placeholder: "Tu correo electrónico", required: true %>
           </div>
