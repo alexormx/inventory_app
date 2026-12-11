@@ -60,7 +60,8 @@ RSpec.describe 'admin/partials/_sidebar.html.erb', type: :view do
   describe 'compact navigation' do
     let(:sub_links) do
       ['Vinculación catálogo', 'Revisión catálogo', 'Agregar coleccionable', 'Descubrir nuevos productos',
-       'Sin ubicación', 'Explorar ubicaciones', 'Verificación física', 'Transferir', 'Correos enviados']
+       'Sin ubicación', 'Explorar ubicaciones', 'Verificación física', 'Transferir', 'Correos enviados',
+       'Suscriptores del boletín']
     end
 
     it 'hides section sub-links outside their section' do
@@ -79,6 +80,8 @@ RSpec.describe 'admin/partials/_sidebar.html.erb', type: :view do
       expect(labels_at('/admin/supplier_catalog_items')).to include('Descubrir nuevos productos')
       expect(labels_at('/admin/sale_orders')).to include('Correos enviados')
       expect(labels_at('/admin/email_logs')).to include('Correos enviados')
+      expect(labels_at('/admin/users')).to include('Suscriptores del boletín')
+      expect(labels_at('/admin/newsletter_subscribers')).to include('Suscriptores del boletín')
     end
 
     it 'does not open the inventory sub-links on sibling inventory pages' do
