@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.0].define(version: 2026_12_11_030000) do
+ActiveRecord::Schema[8.0].define(version: 2026_12_11_040000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pg_trgm"
@@ -772,6 +772,7 @@ ActiveRecord::Schema[8.0].define(version: 2026_12_11_030000) do
     t.string "idempotency_key"
     t.string "origin"
     t.bigint "whatsapp_request_id"
+    t.datetime "set_aside_at"
     t.index ["credit_override"], name: "index_sale_orders_on_credit_override"
     t.index ["due_date"], name: "index_sale_orders_on_due_date"
     t.index ["origin"], name: "index_sale_orders_on_origin"

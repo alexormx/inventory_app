@@ -5,8 +5,8 @@ module Admin
   class SaleOrdersController < ApplicationController
     before_action :authenticate_user!
     before_action :authorize_admin!
-    before_action :set_sale_order, only: %i[show edit update destroy summary cancel prepare ship deliver personal_deliver
-                                            place_missing_in_receiving]
+    before_action :set_sale_order, only: %i[show edit update destroy summary cancel prepare swap_piece ship deliver
+                                            personal_deliver place_missing_in_receiving]
     before_action :load_counts, only: [:index]
 
     PER_PAGE = 20
@@ -129,8 +129,11 @@ module Admin
     # GET /admin/sale_orders/:id/prepare
     # Muestra la vista de picking: piezas agrupadas por ubicación para preparar el paquete.
     # Transiciona Confirmed → Preparing y auto-crea shipment si no existe.
+    # Un pedido Pending (sin pagar) solo se "separa": se marca la fecha y se
+    # muestra el picking, sin cambiar estado ni crear envío; despachar sigue
+    # requiriendo el pago.
     def prepare
-      unless %w[Confirmed Preparing].include?(@sale_order.status)
+      unless %w[Pending Confirmed Preparing].include?(@sale_order.status)
         redirect_to admin_sale_order_path(@sale_order),
                     alert: "Solo se puede preparar una orden Confirmada. Estado actual: #{@sale_order.status}" and return
       end
@@ -142,6 +145,13 @@ module Admin
                     alert: "No se puede preparar: #{in_transit_pieces.count} pieza(s) aún en tránsito del proveedor. Espera a que lleguen al almacén." and return
       end
 
+      @set_aside_mode = @sale_order.status == 'Pending'
+      if @set_aside_mode
+        @sale_order.update_column(:set_aside_at, Time.current) if @sale_order.set_aside_at.blank?
+        load_picking_inventories
+        return
+      end
+
       # Auto-crear shipment en pending si no existe
       if @sale_order.shipment.blank?
         @sale_order.create_shipment!(@sale_order.initial_shipment_attributes)
@@ -151,15 +161,19 @@ module Admin
       # Transicionar a Preparing si está en Confirmed
       @sale_order.update!(status: 'Preparing') if @sale_order.status == 'Confirmed'
 
-      # Cargar inventarios con ubicaciones para la vista de picking
-      # Pre-cargar imágenes del producto para evitar N+1 al renderizar thumbnails
-      @inventories = @sale_order.inventories
-                                .includes(:inventory_location, product: { product_images_attachments: :blob })
-                                .where(status: %i[reserved sold pre_reserved pre_sold])
-                                .order(:inventory_location_id, :id)
+      load_picking_inventories
+    end
 
-      # Agrupar por ubicación para la vista
-      @grouped = @inventories.group_by { |inv| inv.inventory_location&.full_path || 'Sin ubicación' }
+    # POST /admin/sale_orders/:id/swap_piece
+    # Cambia una pieza sin ubicación por otra igual que sí está ubicada.
+    def swap_piece
+      replacement = SaleOrders::SwapPieceForLocated.call(sale_order: @sale_order, inventory_id: params[:inventory_id],
+                                                         replacement_id: params[:replacement_id])
+      redirect_to swap_return_path,
+                  notice: "Pieza ##{params[:inventory_id]} cambiada por ##{replacement.id} " \
+                          "(#{replacement.inventory_location&.full_path})."
+    rescue SaleOrders::SwapPieceForLocated::Error => e
+      redirect_to swap_return_path, alert: e.message
     end
 
     # POST /admin/sale_orders/:id/ship
@@ -278,6 +292,20 @@ module Admin
     end
 
     private
+
+    def swap_return_path
+      params[:return_to] == 'prepare' ? prepare_admin_sale_order_path(@sale_order) : admin_sale_order_path(@sale_order)
+    end
+
+    # Piezas de la vista de picking, agrupadas por ubicación; pre-carga las
+    # imágenes para evitar N+1 en los thumbnails.
+    def load_picking_inventories
+      @inventories = @sale_order.inventories
+                                .includes(:inventory_location, product: { product_images_attachments: :blob })
+                                .where(status: %i[reserved sold pre_reserved pre_sold])
+                                .order(:inventory_location_id, :id)
+      @grouped = @inventories.group_by { |inv| inv.inventory_location&.full_path || 'Sin ubicación' }
+    end
 
     def set_sale_order
       @sale_order = SaleOrder.find(params[:id])

@@ -370,6 +370,7 @@ Rails.application.routes.draw do
         get :summary
         post :cancel
         get :prepare
+        post :swap_piece
         post :ship
         post :deliver
         post :personal_deliver

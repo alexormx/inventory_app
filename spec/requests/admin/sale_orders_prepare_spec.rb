@@ -99,8 +99,9 @@ RSpec.describe 'Admin::SaleOrders#prepare', type: :request do
       end
     end
 
-    context 'when order is NOT Confirmed or Preparing' do
-      %w[Pending Delivered Canceled].each do |status|
+    context 'when order is not Pending, Confirmed or Preparing' do
+      # Pending ya no se rechaza: se separa sin pagar (sale_orders_set_aside_spec).
+      %w[Delivered Canceled].each do |status|
         it "rejects prepare when status is #{status}" do
           sale_order = create(:sale_order, user: customer, status: status)
 
