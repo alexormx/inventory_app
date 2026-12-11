@@ -126,6 +126,9 @@
                             <div class="text-muted text-break mt-1" style="line-height: 1.2;">
                               <%= location_name %>
                             </div>
+                            <% location_inventories.each do |inv| %>
+                              <%= render 'admin/sale_orders/swap_piece_form', sale_order: sale_order, piece: inv, return_to: 'show' %>
+                            <% end %>
                           </div>
                         <% end %>
                     </div>

@@ -138,7 +138,16 @@
 
       <%# Botones de acción según estado %>
       <div class="text-center mt-3 d-flex justify-content-center gap-2 flex-wrap">
-        <% if @sale_order.status == 'Confirmed' %>
+        <% if @sale_order.status == 'Pending' %>
+          <%= link_to prepare_admin_sale_order_path(@sale_order), class: "btn btn-outline-primary" do %>
+            <i class="fa-solid fa-box me-1"></i> <%= @sale_order.set_aside_at ? 'Ver Paquete Separado' : 'Separar Paquete' %>
+          <% end %>
+          <% if @sale_order.set_aside_at %>
+            <span class="align-self-center small text-muted">
+              <i class="fa-solid fa-box me-1"></i>Separado el <%= l(@sale_order.set_aside_at.in_time_zone('America/Mexico_City'), format: '%d/%m/%Y') %>
+            </span>
+          <% end %>
+        <% elsif @sale_order.status == 'Confirmed' %>
           <% in_transit_count = @sale_order.inventories.where(status: %i[pre_reserved pre_sold in_transit]).count %>
           <% if in_transit_count > 0 %>
             <span class="btn btn-primary disabled" data-bs-toggle="tooltip" title="<%= in_transit_count %> pieza(s) aún en tránsito del proveedor">

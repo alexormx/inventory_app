@@ -1,0 +1,17 @@
+<%# Pieza apartada sin ubicación: ofrece cambiarla por una igual que sí está ubicada. %>
+<% candidates = SaleOrders::SwapPieceForLocated.candidates_for(piece).to_a %>
+<% if candidates.any? %>
+  <%= form_with url: swap_piece_admin_sale_order_path(sale_order), method: :post, local: true,
+                class: "d-flex flex-wrap gap-1 align-items-center mt-1" do %>
+    <%= hidden_field_tag :inventory_id, piece.id, id: nil %>
+    <%= hidden_field_tag :return_to, return_to, id: nil %>
+    <%= select_tag :replacement_id,
+          options_for_select(candidates.map { |c| ["##{c.id} · #{c.inventory_location&.full_path}", c.id] }),
+          id: nil, class: "form-select form-select-sm", style: "max-width: 16rem",
+          aria: { label: "Pieza con ubicación para #{piece.id}" } %>
+    <%= button_tag type: :submit, class: "btn btn-outline-primary btn-sm text-nowrap",
+                   data: { turbo_confirm: "¿Cambiar la pieza ##{piece.id} por la seleccionada?" } do %>
+      <i class="fa-solid fa-right-left me-1"></i>Cambiar por pieza con ubicación
+    <% end %>
+  <% end %>
+<% end %>
