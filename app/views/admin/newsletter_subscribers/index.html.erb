@@ -1,0 +1,76 @@
+<div class="admin-page-header d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+  <div>
+    <p class="admin-page-eyebrow mb-1">Quienes se suscribieron desde la portada · <%= @active_count %> activas</p>
+    <h2 class="mb-0"><i class="fa-solid fa-envelope-open-text text-primary me-2"></i>Suscriptores del boletín</h2>
+  </div>
+</div>
+
+<%= form_with url: admin_newsletter_subscribers_path, method: :get, local: true, class: "row g-2 mb-3" do %>
+  <div class="col-md-3">
+    <%= select_tag :status,
+          options_for_select([['Todas', ''], ['Activas', 'active'], ['Dadas de baja', 'unsubscribed']], @status_filter),
+          class: "form-select form-select-sm" %>
+  </div>
+  <div class="col-md-5">
+    <%= text_field_tag :q, @q, class: "form-control form-control-sm", placeholder: "Buscar por correo..." %>
+  </div>
+  <div class="col-md-2">
+    <%= submit_tag "Filtrar", class: "btn btn-primary btn-sm w-100" %>
+  </div>
+<% end %>
+
+<div class="card border-0 shadow-sm">
+  <div class="card-body p-0">
+    <% if @subscribers.any? %>
+      <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+          <thead class="table-light">
+            <tr>
+              <th>Correo</th>
+              <th>Suscrito</th>
+              <th>Estado</th>
+              <th>Cuenta</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            <% @subscribers.each do |s| %>
+              <% user = @users_by_email[s.email] %>
+              <tr>
+                <td><%= s.email %></td>
+                <td class="text-nowrap small"><%= l((s.subscribed_at || s.created_at).in_time_zone('America/Mexico_City'), format: '%d/%m/%Y %H:%M') %></td>
+                <td>
+                  <% if s.unsubscribed_at.present? %>
+                    <span class="badge bg-secondary">Dada de baja</span>
+                  <% else %>
+                    <span class="badge bg-success">Activa</span>
+                  <% end %>
+                </td>
+                <td>
+                  <% if user %>
+                    <%= link_to (user.name.presence || 'Ver cuenta'), admin_user_path(user) %>
+                  <% else %>
+                    <span class="text-muted">—</span>
+                  <% end %>
+                </td>
+                <td class="text-end">
+                  <%= button_to 'Borrar', admin_newsletter_subscriber_path(s), method: :delete,
+                        class: "btn btn-outline-danger btn-sm",
+                        form: { data: { turbo_confirm: "¿Borrar la suscripción de #{s.email}?" } } %>
+                </td>
+              </tr>
+            <% end %>
+          </tbody>
+        </table>
+      </div>
+    <% else %>
+      <p class="text-muted p-3 mb-0">No hay suscripciones que coincidan.</p>
+    <% end %>
+  </div>
+</div>
+
+<% if @subscribers.total_pages > 1 %>
+  <div class="d-flex justify-content-center mt-3">
+    <%= paginate @subscribers %>
+  </div>
+<% end %>
